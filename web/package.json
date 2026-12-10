@@ -9,6 +9,13 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2",
+    "jsdom": "31.1.0",
     "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "dompurify": "3.5.1",
+    "markdown-it": "15.0.3",
+    "markdown-it-footnote": "4.0.0",
+    "markdown-it-mark": "4.0.0"
   }
 }

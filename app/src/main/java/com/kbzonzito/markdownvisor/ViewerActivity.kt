@@ -58,6 +58,8 @@ class ViewerActivity : Activity() {
     private var pageReady = false
     private var pendingPayload: JSONObject? = null
     private var timingLogged = false
+    /** El documento que se está mostrando, para cambiar entre Markdown y texto sin releerlo. */
+    private var currentDocument: JSONObject? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         startedAt = SystemClock.elapsedRealtime()
@@ -166,6 +168,7 @@ class ViewerActivity : Activity() {
 
     private fun deliver(payload: JSONObject) {
         payload.put("theme", if (isNightMode()) "dark" else "light")
+        currentDocument = payload.takeIf { it.optString("kind") == "document" }
         if (::titleView.isInitialized) showTitle(payload) else mainHandler.post { showTitle(payload) }
         if (pageReady) send(payload) else pendingPayload = payload
     }
@@ -259,14 +262,28 @@ class ViewerActivity : Activity() {
 
     private fun showMenu(anchor: View) {
         PopupMenu(this, anchor).apply {
-            menu.add(0, MENU_OPEN, 0, R.string.menu_open_file)
-            menu.add(0, MENU_VERSION, 1, getString(R.string.menu_version, BuildConfig.VERSION_NAME)).isEnabled = false
+            currentDocument?.let {
+                val toggle = if (it.optString("mode") == "markdown") R.string.menu_view_as_text else R.string.menu_view_as_markdown
+                menu.add(0, MENU_TOGGLE_MODE, 0, toggle)
+            }
+            menu.add(0, MENU_OPEN, 1, R.string.menu_open_file)
+            menu.add(0, MENU_VERSION, 2, getString(R.string.menu_version, BuildConfig.VERSION_NAME)).isEnabled = false
             setOnMenuItemClickListener {
-                if (it.itemId == MENU_OPEN) pickFileInternal()
+                when (it.itemId) {
+                    MENU_OPEN -> pickFileInternal()
+                    MENU_TOGGLE_MODE -> toggleMode()
+                }
                 true
             }
             show()
         }
+    }
+
+    /** Cambia entre ver el documento renderizado y ver su texto tal cual. */
+    private fun toggleMode() {
+        val document = currentDocument ?: return
+        val mode = if (document.optString("mode") == "markdown") "text" else "markdown"
+        deliver(document.put("mode", mode))
     }
 
     @Suppress("DEPRECATION")
@@ -292,6 +309,7 @@ class ViewerActivity : Activity() {
         const val REQUEST_PICK_FILE = 1
         const val MENU_OPEN = 1
         const val MENU_VERSION = 2
+        const val MENU_TOGGLE_MODE = 3
 
         /** Lee hasta [limit] bytes; devuelve null si el contenido es más grande. */
         fun InputStream.readAtMost(limit: Int): ByteArray? {

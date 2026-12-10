@@ -3,6 +3,8 @@
     <string name="app_name">Markdown Visor</string>
     <string name="menu_more">Más opciones</string>
     <string name="menu_open_file">Abrir archivo…</string>
+    <string name="menu_view_as_text">Ver como texto</string>
+    <string name="menu_view_as_markdown">Ver como Markdown</string>
     <string name="menu_version">Versión %1$s</string>
     <string name="error_no_file">No llegó ningún archivo.</string>
     <string name="error_no_permission">La app que lo abrió no dio permiso para leer este archivo. Prueba abriéndolo desde otro gestor de archivos o con “Abrir archivo…”.</string>

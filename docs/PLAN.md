@@ -145,7 +145,7 @@ Cada fase termina con algo instalable y probado.
 - `scripts/setup-signing.sh` para subir la llave a los secretos de este repositorio, y `scripts/build-apk.sh` para compilar en local con la misma firma.
 - ✅ **Listo cuando:** desde un gestor de archivos, "Abrir con → Markdown Visor" abre un `.md` o un `.txt` y muestra su contenido.
 
-### Fase 1 — Render Markdown básico y rápido
+### Fase 1 — Render Markdown básico y rápido ✔︎ (hecha)
 - Bundle de `web/` con markdown-it, DOMPurify, tablas, tachado, autolinks, resaltado y notas al pie.
 - CSS estilo Obsidian claro/oscuro. Lectura en paralelo con el arranque de la WebView.
 - Detección de codificación, `ACTION_SEND` (archivo y texto) y conmutador md/txt.

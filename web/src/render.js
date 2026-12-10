@@ -1,4 +1,6 @@
 // Funciones puras: payload → HTML. No tocan el DOM, así se prueban con vitest.
+import { splitFrontmatter } from './frontmatter.js';
+import { renderMarkdown } from './markdown.js';
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
@@ -12,16 +14,31 @@ export function renderPlainText(text) {
 }
 
 /**
+ * Markdown → HTML. sanitize se aplica solo a lo que genera markdown-it (que puede traer HTML
+ * del autor); el frontmatter lo escapamos nosotros.
+ */
+export function renderMarkdownDocument(text, sanitize = (html) => html) {
+  const { frontmatter, body } = splitFrontmatter(text);
+  // Fase 1: el frontmatter se muestra como bloque; la tabla de propiedades llega en la fase 2.
+  const properties =
+    frontmatter === null
+      ? ''
+      : `<pre class="frontmatter"><code>${escapeHtml(frontmatter)}</code></pre>\n`;
+  return `${properties}<article class="markdown">${sanitize(renderMarkdown(body))}</article>`;
+}
+
+/**
  * payload.kind:
  * - "document": { text, mode: "markdown" | "text", name }
  * - "welcome":  pantalla inicial cuando se abre la app sin archivo
  * - "error":    { message }
  */
-export function renderPayload(payload) {
+export function renderPayload(payload, { sanitize } = {}) {
   switch (payload.kind) {
     case 'document':
-      // Fase 0: Markdown también se muestra como texto; el render llega en la fase 1.
-      return renderPlainText(payload.text ?? '');
+      return payload.mode === 'markdown'
+        ? renderMarkdownDocument(payload.text ?? '', sanitize)
+        : renderPlainText(payload.text ?? '');
     case 'welcome':
       return `<section class="welcome">
   <h1>Markdown Visor</h1>

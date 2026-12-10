@@ -1,22 +1,50 @@
-/* Colores con nombres al estilo Obsidian; el resto de estilos llega en las fases 1 y 2. */
+/*
+ * Estilo inspirado en el tema por defecto de Obsidian (estilos propios, con nombres de variables
+ * equivalentes). Los colores de la barra nativa están en app/src/main/res/values/colors.xml y values-night/colors.xml.
+ */
 :root {
   color-scheme: light;
   --background-primary: #ffffff;
   --background-secondary: #f6f6f6;
+  --background-modifier-border: #e3e3e3;
   --text-normal: #222222;
   --text-muted: #5c5c5c;
+  --text-faint: #ababab;
   --interactive-accent: #7852ee;
-  --font-text: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-monospace: ui-monospace, 'Roboto Mono', Menlo, Consolas, monospace;
+  --text-accent: #7852ee;
+  --text-highlight-bg: rgba(255, 208, 0, 0.4);
+  --code-background: #f6f6f6;
+  --code-normal: #383a42;
+  --blockquote-border: #7852ee;
+  --table-header-background: #f6f6f6;
+  --table-row-alt-background: #fafafa;
+  --h6-color: #5c5c5c;
+
+  --font-text: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --font-monospace: ui-monospace, 'Roboto Mono', 'Droid Sans Mono', Menlo, Consolas, monospace;
+  --font-size: 16px;
+  --line-height: 1.6;
+  --radius-s: 4px;
+  --radius-m: 8px;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
   --background-primary: #1e1e1e;
   --background-secondary: #262626;
+  --background-modifier-border: #363636;
   --text-normal: #dadada;
   --text-muted: #a3a3a3;
+  --text-faint: #666666;
   --interactive-accent: #8a6cf0;
+  --text-accent: #a68af9;
+  --text-highlight-bg: rgba(255, 208, 0, 0.3);
+  --code-background: #262626;
+  --code-normal: #dadada;
+  --blockquote-border: #8a6cf0;
+  --table-header-background: #262626;
+  --table-row-alt-background: #222222;
+  --h6-color: #a3a3a3;
 }
 
 html {
@@ -28,15 +56,19 @@ body {
   background: var(--background-primary);
   color: var(--text-normal);
   font-family: var(--font-text);
-  font-size: 16px;
-  line-height: 1.6;
+  font-size: var(--font-size);
+  line-height: var(--line-height);
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
 }
 
 #content {
   max-width: 760px;
   margin: 0 auto;
-  padding: 16px 18px 48px;
+  padding: 12px 18px 64px;
 }
+
+/* --- Texto plano ------------------------------------------------------------------------- */
 
 .plain-text {
   margin: 0;
@@ -46,6 +78,200 @@ body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* --- Markdown ---------------------------------------------------------------------------- */
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown p,
+.markdown ul,
+.markdown ol,
+.markdown blockquote,
+.markdown pre,
+.markdown table,
+.markdown .footnotes {
+  margin: 0 0 1em;
+}
+
+.markdown h1,
+.markdown h2,
+.markdown h3,
+.markdown h4,
+.markdown h5,
+.markdown h6 {
+  margin: 1.4em 0 0.5em;
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+.markdown h1 {
+  font-size: 1.8em;
+}
+.markdown h2 {
+  font-size: 1.5em;
+}
+.markdown h3 {
+  font-size: 1.3em;
+}
+.markdown h4 {
+  font-size: 1.15em;
+}
+.markdown h5 {
+  font-size: 1.05em;
+}
+.markdown h6 {
+  font-size: 1em;
+  color: var(--h6-color);
+}
+
+.markdown a {
+  color: var(--text-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.markdown strong {
+  font-weight: 700;
+}
+
+.markdown del,
+.markdown s {
+  color: var(--text-muted);
+}
+
+.markdown mark {
+  background: var(--text-highlight-bg);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+.markdown ul,
+.markdown ol {
+  padding-inline-start: 1.6em;
+}
+
+.markdown li {
+  margin: 0.15em 0;
+}
+
+.markdown li > ul,
+.markdown li > ol {
+  margin: 0;
+}
+
+.markdown ul ul {
+  list-style-type: circle;
+}
+
+.markdown ul ul ul {
+  list-style-type: square;
+}
+
+.markdown li::marker {
+  color: var(--text-muted);
+}
+
+.markdown blockquote {
+  padding: 0.1em 0 0.1em 1em;
+  margin-inline: 0;
+  border-inline-start: 3px solid var(--blockquote-border);
+  color: var(--text-normal);
+}
+
+.markdown blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown hr {
+  border: none;
+  border-top: 2px solid var(--background-modifier-border);
+  margin: 2em 0;
+}
+
+.markdown img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-s);
+}
+
+/* Código */
+
+.markdown code,
+.frontmatter code {
+  font-family: var(--font-monospace);
+  font-size: 0.875em;
+}
+
+.markdown :not(pre) > code {
+  background: var(--code-background);
+  color: var(--code-normal);
+  padding: 0.1em 0.3em;
+  border-radius: var(--radius-s);
+}
+
+.markdown pre,
+.frontmatter {
+  background: var(--code-background);
+  color: var(--code-normal);
+  padding: 0.8em 1em;
+  border-radius: var(--radius-m);
+  overflow-x: auto;
+  line-height: 1.5;
+}
+
+.frontmatter {
+  margin: 0 0 1.2em;
+  color: var(--text-muted);
+}
+
+/* Tablas: se desplazan horizontalmente si no caben */
+
+.markdown table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.95em;
+}
+
+.markdown th,
+.markdown td {
+  border: 1px solid var(--background-modifier-border);
+  padding: 0.35em 0.7em;
+  vertical-align: top;
+}
+
+.markdown th {
+  background: var(--table-header-background);
+  font-weight: 700;
+  text-align: start;
+}
+
+.markdown tbody tr:nth-child(even) {
+  background: var(--table-row-alt-background);
+}
+
+/* Notas al pie */
+
+.markdown .footnotes-sep {
+  margin: 2.5em 0 1em;
+}
+
+.markdown .footnotes {
+  font-size: 0.9em;
+  color: var(--text-muted);
+}
+
+.markdown .footnote-ref a,
+.markdown .footnote-backref {
+  text-decoration: none;
+}
+
+/* --- Pantallas de bienvenida y error ------------------------------------------------------ */
 
 .welcome,
 .error {
@@ -68,7 +294,7 @@ body {
   font-family: var(--font-monospace);
   background: var(--background-secondary);
   padding: 0.1em 0.3em;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
 }
 
 .welcome button {
@@ -79,5 +305,5 @@ body {
   color: #ffffff;
   background: var(--interactive-accent);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
 }
