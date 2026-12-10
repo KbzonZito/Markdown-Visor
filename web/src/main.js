@@ -10,9 +10,17 @@ function render(payload) {
   document.documentElement.dataset.theme = payload.theme === 'dark' ? 'dark' : 'light';
   document.documentElement.dataset.mode = payload.mode ?? '';
   content.innerHTML = renderPayload(payload, { sanitize });
-  if (!payload.keepScroll) window.scrollTo(0, 0);
+  window.scrollTo(0, 0);
   // Avisar después de pintar, para medir el tiempo real hasta ver el documento.
   requestAnimationFrame(() => bridge?.onRendered());
+  enhance();
+}
+
+/** Lo que se carga después de mostrar el documento, solo si hace falta. */
+function enhance() {
+  if (content.querySelector('pre > code[class*="language-"]')) {
+    import('./highlight.js').then(({ highlightAll }) => highlightAll(content));
+  }
 }
 
 content.addEventListener('click', (event) => {
@@ -23,6 +31,11 @@ content.addEventListener('click', (event) => {
   }
   // Enlaces dentro del documento (notas al pie, índice): se desplaza aquí mismo.
   // El resto de enlaces los decide Android (los externos se abren en el navegador).
+  // Fase 2: los checkboxes se ven pero aún no se guardan (fase 4).
+  if (event.target.matches('input[type="checkbox"]')) {
+    event.preventDefault();
+    return;
+  }
   const link = event.target.closest('a[href^="#"]');
   if (link) {
     event.preventDefault();

@@ -19,6 +19,16 @@
   --table-header-background: #f6f6f6;
   --table-row-alt-background: #fafafa;
   --h6-color: #5c5c5c;
+  --accent-rgb: 120, 82, 238;
+  --code-comment: #a0a1a7;
+  --code-keyword: #a626a4;
+  --code-string: #50a14f;
+  --code-value: #986801;
+  --code-function: #4078f2;
+  --code-type: #c18401;
+  --code-property: #e45649;
+  --code-punctuation: #696c77;
+  --code-important: #e45649;
 
   --font-text: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
   --font-monospace: ui-monospace, 'Roboto Mono', 'Droid Sans Mono', Menlo, Consolas, monospace;
@@ -45,6 +55,16 @@
   --table-header-background: #262626;
   --table-row-alt-background: #222222;
   --h6-color: #a3a3a3;
+  --accent-rgb: 138, 108, 240;
+  --code-comment: #7f848e;
+  --code-keyword: #c678dd;
+  --code-string: #98c379;
+  --code-value: #d19a66;
+  --code-function: #61afef;
+  --code-type: #e5c07b;
+  --code-property: #e06c75;
+  --code-punctuation: #abb2bf;
+  --code-important: #e06c75;
 }
 
 html {
@@ -269,6 +289,324 @@ body {
 .markdown .footnote-ref a,
 .markdown .footnote-backref {
   text-decoration: none;
+}
+
+/* Tags */
+
+.tag {
+  display: inline-block;
+  padding: 0 0.55em;
+  border-radius: 1em;
+  background: rgba(var(--accent-rgb), 0.12);
+  color: var(--text-accent);
+  font-size: 0.875em;
+  line-height: 1.6;
+  text-decoration: none !important;
+  white-space: nowrap;
+}
+
+/* Tareas */
+
+.markdown ul.contains-task-list,
+.markdown ol.contains-task-list {
+  padding-inline-start: 1.6em;
+}
+
+.markdown .task-list-item {
+  list-style: none;
+}
+
+.markdown .task-list-item-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 1.05em;
+  height: 1.05em;
+  margin: 0 0.45em 0 -1.5em;
+  vertical-align: -0.15em;
+  border: 1.5px solid var(--text-faint);
+  border-radius: 4px;
+  background: transparent;
+  position: relative;
+}
+
+.markdown .task-list-item-checkbox:checked {
+  background: var(--interactive-accent);
+  border-color: var(--interactive-accent);
+}
+
+.markdown .task-list-item-checkbox:checked::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 80% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 80% no-repeat;
+}
+
+.markdown .task-list-item.is-checked[data-task='x'],
+.markdown .task-list-item.is-checked[data-task='X'] {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.markdown .task-list-item.is-checked[data-task='x'] .task-list-item,
+.markdown .task-list-item.is-checked[data-task='X'] .task-list-item {
+  text-decoration: none;
+}
+
+/* Estados alternativos ([/], [-], [>], [!]…): recuadro sin rellenar con el símbolo dentro. */
+.markdown .task-list-item-checkbox[data-task],
+.markdown .task-list-item-checkbox[data-task]:checked {
+  background: transparent;
+  border-color: var(--interactive-accent);
+}
+
+.markdown .task-list-item-checkbox[data-task]::after,
+.markdown .task-list-item-checkbox[data-task]:checked::after {
+  content: attr(data-task);
+  -webkit-mask: none;
+  mask: none;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-accent);
+  font-size: 0.75em;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.markdown .task-list-item[data-task='-'] {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+/* Encabezados enlazables: dejan sitio arriba al saltar a ellos */
+
+.markdown [id] {
+  scroll-margin-top: 12px;
+}
+
+/* --- Callouts ---------------------------------------------------------------------------- */
+
+.callout {
+  --callout-color: 8, 109, 221;
+  margin: 0 0 1em;
+  padding: 0.75em 0.9em;
+  border-radius: var(--radius-m);
+  background: rgba(var(--callout-color), 0.1);
+  border-inline-start: 3px solid rgba(var(--callout-color), 0.8);
+}
+
+.callout[data-kind='abstract'],
+.callout[data-kind='tip'] {
+  --callout-color: 0, 191, 188;
+}
+.callout[data-kind='success'] {
+  --callout-color: 8, 185, 78;
+}
+.callout[data-kind='question'],
+.callout[data-kind='warning'] {
+  --callout-color: 236, 117, 0;
+}
+.callout[data-kind='failure'],
+.callout[data-kind='danger'],
+.callout[data-kind='bug'] {
+  --callout-color: 233, 49, 71;
+}
+.callout[data-kind='example'] {
+  --callout-color: 120, 82, 238;
+}
+.callout[data-kind='quote'] {
+  --callout-color: 158, 158, 158;
+}
+
+.callout-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5em;
+  color: rgb(var(--callout-color));
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+summary.callout-title {
+  list-style: none;
+  cursor: pointer;
+}
+
+summary.callout-title::-webkit-details-marker {
+  display: none;
+}
+
+.callout-icon,
+.callout-fold {
+  display: flex;
+  flex: none;
+  height: 1.4em;
+  align-items: center;
+}
+
+.callout-icon .svg-icon,
+.callout-fold .svg-icon {
+  width: 1.05em;
+  height: 1.05em;
+}
+
+.callout-title-inner {
+  flex: 1;
+  min-width: 0;
+}
+
+.callout-fold {
+  transition: transform 0.15s ease;
+}
+
+details.callout:not([open]) .callout-fold {
+  transform: rotate(-90deg);
+}
+
+.callout-content {
+  margin-top: 0.4em;
+}
+
+.callout-content:empty {
+  display: none;
+}
+
+.callout-content > :last-child {
+  margin-bottom: 0;
+}
+
+/* --- Propiedades (frontmatter) ----------------------------------------------------------- */
+
+.metadata-container {
+  margin: 0 0 1.4em;
+  padding-bottom: 0.8em;
+  border-bottom: 1px solid var(--background-modifier-border);
+  font-size: 0.9em;
+}
+
+.metadata-properties-heading {
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-bottom: 0.4em;
+  cursor: pointer;
+}
+
+.metadata-property {
+  display: flex;
+  gap: 0.8em;
+  padding: 0.3em 0;
+}
+
+.metadata-property-key {
+  flex: 0 0 34%;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.metadata-property-value {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.metadata-property-value a:not(.tag) {
+  color: var(--text-accent);
+}
+
+.metadata-empty {
+  color: var(--text-faint);
+}
+
+.multi-select-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+}
+
+.multi-select-pill {
+  padding: 0 0.6em;
+  border-radius: 1em;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+}
+
+.metadata-checkbox {
+  accent-color: var(--interactive-accent);
+  width: 1.05em;
+  height: 1.05em;
+  margin: 0;
+  vertical-align: -0.15em;
+}
+
+.frontmatter-error {
+  color: var(--text-muted);
+  font-size: 0.85em;
+  margin-bottom: 0.3em;
+}
+
+/* --- Resaltado de código (highlight.js) -------------------------------------------------- */
+
+.hljs-comment,
+.hljs-quote {
+  color: var(--code-comment);
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-doctag,
+.hljs-meta .hljs-keyword {
+  color: var(--code-keyword);
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-meta .hljs-string {
+  color: var(--code-string);
+}
+.hljs-number,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-variable.constant_ {
+  color: var(--code-value);
+}
+.hljs-title,
+.hljs-title.function_,
+.hljs-section,
+.hljs-name {
+  color: var(--code-function);
+}
+.hljs-title.class_,
+.hljs-type,
+.hljs-built_in,
+.hljs-selector-class,
+.hljs-selector-id {
+  color: var(--code-type);
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-property,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-params {
+  color: var(--code-property);
+}
+.hljs-meta,
+.hljs-punctuation,
+.hljs-operator {
+  color: var(--code-punctuation);
+}
+.hljs-deletion {
+  color: var(--code-important);
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-strong {
+  font-weight: 700;
 }
 
 /* --- Pantallas de bienvenida y error ------------------------------------------------------ */

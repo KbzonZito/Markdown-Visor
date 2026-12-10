@@ -23,7 +23,7 @@ describe('renderPlainText', () => {
 describe('Markdown', () => {
   it('encabezados, énfasis y listas', () => {
     const html = md('# Título\n\n**negrita** y *cursiva*\n\n- uno\n- dos');
-    expect(html).toContain('<h1>Título</h1>');
+    expect(html).toContain('<h1 id="título">Título</h1>');
     expect(html).toContain('<strong>negrita</strong> y <em>cursiva</em>');
     expect(html).toContain('<li>uno</li>');
   });
@@ -66,11 +66,17 @@ describe('Markdown', () => {
     expect(html).not.toContain('href="javascript');
   });
 
-  it('el frontmatter no se mezcla con el contenido', () => {
+  it('el frontmatter se muestra como propiedades, aparte del contenido', () => {
     const html = md('---\ntitle: <Hola>\n---\n# Nota');
-    expect(html).toContain('<pre class="frontmatter"><code>title: &lt;Hola&gt;</code></pre>');
-    expect(html).toContain('<h1>Nota</h1>');
+    expect(html).toContain('class="metadata-container"');
+    expect(html).toContain('title');
+    expect(html).toContain('&lt;Hola&gt;');
+    expect(html).toContain('<h1 id="nota">Nota</h1>');
     expect(html).not.toContain('<hr>');
+  });
+
+  it('los encabezados tienen id para enlazarlos', () => {
+    expect(md('## Canción de prueba!')).toContain('<h2 id="canción-de-prueba">Canción de prueba!</h2>');
   });
 });
 
@@ -83,7 +89,7 @@ describe('renderPayload', () => {
 
   it('los .md se renderizan', () => {
     expect(renderPayload({ kind: 'document', mode: 'markdown', text: '# Título' }, { sanitize })).toContain(
-      '<h1>Título</h1>',
+      '<h1 id="título">Título</h1>',
     );
   });
 

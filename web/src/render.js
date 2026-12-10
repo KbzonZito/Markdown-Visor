@@ -1,12 +1,10 @@
 // Funciones puras: payload → HTML. No tocan el DOM, así se prueban con vitest.
+import { escapeHtml } from './escape.js';
 import { splitFrontmatter } from './frontmatter.js';
 import { renderMarkdown } from './markdown.js';
+import { renderProperties } from './properties.js';
 
-const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-
-export function escapeHtml(text) {
-  return String(text).replace(/[&<>"']/g, (char) => ESCAPES[char]);
-}
+export { escapeHtml };
 
 /** Texto plano: tal cual, en un bloque que respeta los saltos de línea y ajusta las líneas largas. */
 export function renderPlainText(text) {
@@ -15,16 +13,13 @@ export function renderPlainText(text) {
 
 /**
  * Markdown → HTML. sanitize se aplica solo a lo que genera markdown-it (que puede traer HTML
- * del autor); el frontmatter lo escapamos nosotros.
+ * del autor); la tabla de propiedades la escapamos nosotros.
  */
 export function renderMarkdownDocument(text, sanitize = (html) => html) {
-  const { frontmatter, body } = splitFrontmatter(text);
-  // Fase 1: el frontmatter se muestra como bloque; la tabla de propiedades llega en la fase 2.
-  const properties =
-    frontmatter === null
-      ? ''
-      : `<pre class="frontmatter"><code>${escapeHtml(frontmatter)}</code></pre>\n`;
-  return `${properties}<article class="markdown">${sanitize(renderMarkdown(body))}</article>`;
+  const { frontmatter, body, bodyLineOffset } = splitFrontmatter(text);
+  const properties = frontmatter === null ? '' : renderProperties(frontmatter);
+  const html = renderMarkdown(body, { lineOffset: bodyLineOffset });
+  return `${properties}<article class="markdown">${sanitize(html)}</article>`;
 }
 
 /**

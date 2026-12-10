@@ -152,7 +152,7 @@ Cada fase termina con algo instalable y probado.
 - Enlaces externos al navegador. Medición del tiempo hasta el primer render (log y objetivo de < 500 ms).
 - ✅ **Listo cuando:** un README típico se ve bien y abre en menos de medio segundo.
 
-### Fase 2 — Sintaxis Obsidian
+### Fase 2 — Sintaxis Obsidian ✔︎ (hecha)
 - Frontmatter como tabla de propiedades, callouts (con plegado), `#tags`, `%%comentarios%%`, anclas de encabezados, resaltado de código y checkboxes **visuales** (todavía sin guardar).
 - Tests de vitest por plugin, con casos límite: tag en encabezado, `#` dentro de código, callouts anidados.
 - ✅ **Listo cuando:** una nota de prueba con toda la sintaxis se ve igual en lo esencial que en Obsidian.
