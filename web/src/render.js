@@ -22,6 +22,21 @@ export function renderMarkdownDocument(text, sanitize = (html) => html) {
   return `${properties}<article class="markdown">${sanitize(html)}</article>`;
 }
 
+/** Archivos recientes en la bienvenida: [{ name, detail }]. */
+function renderRecents(recents) {
+  if (!Array.isArray(recents) || recents.length === 0) return '';
+  const items = recents
+    .map(
+      (recent, index) =>
+        `<li><button type="button" class="recent" data-action="open-recent" data-index="${index}">` +
+        `<span class="recent-name">${escapeHtml(recent.name ?? '')}</span>` +
+        (recent.detail ? `<span class="recent-detail">${escapeHtml(recent.detail)}</span>` : '') +
+        '</button></li>',
+    )
+    .join('');
+  return `<h2 class="recents-title">Recientes</h2><ul class="recents">${items}</ul>`;
+}
+
 /**
  * payload.kind:
  * - "document": { text, mode: "markdown" | "text", name }
@@ -30,16 +45,21 @@ export function renderMarkdownDocument(text, sanitize = (html) => html) {
  */
 export function renderPayload(payload, { sanitize } = {}) {
   switch (payload.kind) {
-    case 'document':
-      return payload.mode === 'markdown'
-        ? renderMarkdownDocument(payload.text ?? '', sanitize)
-        : renderPlainText(payload.text ?? '');
+    case 'document': {
+      const notice = payload.notice ? `<div class="notice" role="status">${escapeHtml(payload.notice)}</div>` : '';
+      const body =
+        payload.mode === 'markdown'
+          ? renderMarkdownDocument(payload.text ?? '', sanitize)
+          : renderPlainText(payload.text ?? '');
+      return notice + body;
+    }
     case 'welcome':
       return `<section class="welcome">
   <h1>Markdown Visor</h1>
   <p>Abre un archivo <code>.md</code> o <code>.txt</code> desde tu gestor de archivos con
   <strong>Abrir con → Markdown Visor</strong>, o compártelo con la app.</p>
   <button type="button" data-action="pick-file">Abrir archivo…</button>
+  ${renderRecents(payload.recents)}
 </section>`;
     case 'error':
       return `<section class="error"><h1>No se pudo abrir</h1><p>${escapeHtml(payload.message ?? '')}</p></section>`;

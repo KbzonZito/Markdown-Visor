@@ -1,4 +1,5 @@
 // Pegamento con Android: recibe el contenido de Kotlin y avisa cuándo está listo y cuándo terminó.
+import { renderEmbed } from './embeds.js';
 import { applyResolved, linkRequests } from './links.js';
 import { headingSlug } from './markdown.js';
 import { renderPayload } from './render.js';
@@ -15,6 +16,7 @@ let lines = null;
 function render(payload) {
   document.documentElement.dataset.theme = payload.theme === 'dark' ? 'dark' : 'light';
   document.documentElement.dataset.mode = payload.mode ?? '';
+  document.documentElement.classList.toggle('proportional-text', payload.monospace === false);
   const scroll = window.scrollY;
   content.innerHTML = renderPayload(payload, { sanitize });
   lines = payload.kind === 'document' && payload.editable ? splitLines(payload.text ?? '') : null;
@@ -63,6 +65,10 @@ content.addEventListener('click', (event) => {
   const action = event.target.closest('[data-action]')?.dataset.action;
   if (action === 'pick-file') {
     bridge?.pickFile();
+    return;
+  }
+  if (action === 'open-recent') {
+    bridge?.openRecent(Number(event.target.closest('[data-index]').dataset.index));
     return;
   }
   // Enlaces internos: [[Nota]], [x](otra.md), ![[Nota]].
@@ -132,7 +138,8 @@ function taskFailed(line) {
 }
 
 function linksResolved(response) {
-  applyResolved(content, response);
+  applyResolved(content, response, (target, markdown) => renderEmbed(target, markdown, sanitize));
+  enhance();
 }
 
 window.visor = { render, taskSaved, taskFailed, linksResolved, refreshLinks: requestLinks };

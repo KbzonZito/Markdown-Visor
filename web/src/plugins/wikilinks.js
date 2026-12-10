@@ -60,8 +60,8 @@ export function wikilinksPlugin(md) {
       return `<img class="internal-embed image-embed" ${data} alt="${escape(alt)}"${dimensions}>`;
     }
     const label = escape(alias || wikilinkLabel(target));
-    const classes = embed ? 'internal-link internal-embed' : 'internal-link';
-    return `<a class="${classes}" ${data} href="#">${label}</a>`;
+    if (embed) return `<a class="internal-link internal-embed" ${data} data-embed="note" href="#">${label}</a>`;
+    return `<a class="internal-link" ${data} href="#">${label}</a>`;
   };
 
   // [texto](otra%20nota.md): enlace interno.

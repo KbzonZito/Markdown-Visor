@@ -37,4 +37,27 @@
     <string name="close">Cerrar</string>
     <string name="link_missing">No se encontró «%1$s» en la bóveda.</string>
     <string name="no_app_to_open">No hay ninguna app para abrir este archivo.</string>
+    <string name="menu_find">Buscar en la nota</string>
+    <string name="menu_recents">Recientes…</string>
+    <string name="menu_settings">Ajustes…</string>
+    <string name="find_hint">Buscar</string>
+    <string name="find_previous">Anterior</string>
+    <string name="find_next">Siguiente</string>
+    <string name="find_close">Cerrar búsqueda</string>
+    <string name="find_count">%1$d/%2$d</string>
+    <string name="recents_title">Recientes</string>
+    <string name="recents_empty">Aquí aparecerán las notas de tus carpetas autorizadas y los archivos que abras con “Abrir archivo…”.</string>
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_theme">Tema: %1$s</string>
+    <string name="settings_text_size">Tamaño del texto: %1$d %%</string>
+    <string name="settings_remote_images">Imágenes de internet: %1$s</string>
+    <string name="settings_monospace">Texto plano: %1$s</string>
+    <string name="theme_system">como el sistema</string>
+    <string name="theme_light">claro</string>
+    <string name="theme_dark">oscuro</string>
+    <string name="remote_images_on">se cargan</string>
+    <string name="remote_images_off">bloqueadas</string>
+    <string name="monospace_on">letra monoespaciada</string>
+    <string name="monospace_off">letra normal</string>
+    <string name="large_file_notice">Archivo grande: se muestra como texto para que abra rápido. Puedes verlo como Markdown desde el menú.</string>
 </resources>

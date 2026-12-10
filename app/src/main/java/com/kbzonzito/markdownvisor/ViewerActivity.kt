@@ -3,6 +3,7 @@ package com.kbzonzito.markdownvisor
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
@@ -13,13 +14,19 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import android.text.Editable
+import android.text.TextWatcher
 import android.util.Log
+import android.view.KeyEvent
 import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.webkit.JavascriptInterface
 import android.webkit.MimeTypeMap
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
+import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.PopupMenu
 import android.widget.TextView
@@ -28,6 +35,7 @@ import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import androidx.annotation.RequiresApi
 import androidx.core.content.IntentCompat
+import androidx.core.os.BundleCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -42,6 +50,7 @@ import com.kbzonzito.markdownvisor.core.TaskToggle
 import com.kbzonzito.markdownvisor.core.TextDecoder
 import com.kbzonzito.markdownvisor.core.ToggleResult
 import com.kbzonzito.markdownvisor.core.WikiTarget
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.FileNotFoundException
 import java.io.InputStream
@@ -75,6 +84,8 @@ class ViewerActivity : Activity() {
     private val io: ExecutorService = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val vaults by lazy { Vaults(this) }
+    private val recents by lazy { Recents(this) }
+    private val settings by lazy { Settings(this) }
     private val assetLoader by lazy {
         WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
@@ -103,19 +114,77 @@ class ViewerActivity : Activity() {
     private var backCallback: Any? = null
     private var backRegistered = false
 
+    /** Lo que se mostró en la bienvenida, para abrirlo al tocarlo. Solo en el hilo principal. */
+    private var shownRecents: List<Recents.Entry> = emptyList()
+
+    private lateinit var findBar: View
+    private lateinit var findInput: EditText
+    private lateinit var findCount: TextView
+
+    /** El tema elegido en Ajustes se aplica antes de que se carguen los recursos. */
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        val base = newBase.resources.configuration.uiMode
+        val uiMode = Settings(newBase).uiModeFor(base)
+        if (uiMode != base) applyOverrideConfiguration(Configuration().apply { this.uiMode = uiMode })
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         startedAt = SystemClock.elapsedRealtime()
         super.onCreate(savedInstanceState)
         // La lectura empieza antes de crear la WebView, que es lo más lento del arranque.
-        open(intent)
+        // Al recrear la pantalla (p. ej. tras cambiar el tema) se vuelve a la nota que se veía.
+        if (!restore(savedInstanceState)) open(intent)
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_viewer)
         webView = findViewById(R.id.web_view)
         titleView = findViewById(R.id.title)
         findViewById<ImageButton>(R.id.menu_button).setOnClickListener(::showMenu)
+        setUpFindBar()
         applySystemBars()
         setUpWebView()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val current = source ?: return
+        outState.putParcelable(STATE_URI, current.uri)
+        outState.putString(STATE_MIME, current.mime)
+        current.located?.let {
+            outState.putString(STATE_VAULT, it.vault.key)
+            outState.putString(STATE_PATH, it.relativePath)
+        }
+    }
+
+    private fun restore(state: Bundle?): Boolean {
+        val uri = state?.let { BundleCompat.getParcelable(it, STATE_URI, Uri::class.java) } ?: return false
+        load(Source(uri, state.getString(STATE_MIME), located(uri, state.getString(STATE_VAULT), state.getString(STATE_PATH))))
+        return true
+    }
+
+    private fun located(uri: Uri, vaultKey: String?, path: String?): Located? {
+        val vault = vaultKey?.let { vaults.byKey(it) } ?: return null
+        return Located(vault, path ?: return null, uri)
+    }
+
+    /** Al volver a la app: si la nota cambió fuera (p. ej. en Obsidian), se recarga. */
+    override fun onRestart() {
+        super.onRestart()
+        val document = currentDocument ?: return
+        val shownText = document.optString("text")
+        val mode = document.optString("mode")
+        io.execute {
+            val current = source ?: return@execute
+            val text = runCatching { readBytes(current.uri)?.let { TextDecoder.decode(it).text } }.getOrNull()
+                ?: return@execute
+            if (text == shownText) return@execute
+            mainHandler.post {
+                if (source === current && currentDocument === document) {
+                    load(current) { it.put("keepScroll", true).put("mode", mode) }
+                }
+            }
+        }
     }
 
     override fun onDestroy() {
@@ -134,10 +203,10 @@ class ViewerActivity : Activity() {
         }
         when (requestCode) {
             REQUEST_PICK_FILE -> {
-                history.clear()
-                updateBackHandling()
-                restartTiming()
-                load(Source(uri, data.type, null))
+                // Permiso persistente: así el archivo puede volver a abrirse desde Recientes.
+                val flags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                runCatching { contentResolver.takePersistableUriPermission(uri, flags) }
+                openFresh(Source(uri, data.type, null))
             }
             REQUEST_PICK_VAULT -> onVaultPicked(uri)
         }
@@ -164,8 +233,33 @@ class ViewerActivity : Activity() {
                     else -> showWithoutSource(errorPayload(getString(R.string.error_no_file)))
                 }
             }
-            else -> showWithoutSource(JSONObject().put("kind", "welcome"))
+            else -> showWelcome()
         }
+    }
+
+    /** Abre [target] desde cero: sin historial de notas anteriores. */
+    private fun openFresh(target: Source) {
+        history.clear()
+        updateBackHandling()
+        restartTiming()
+        load(target)
+    }
+
+    private fun showWelcome() {
+        io.execute {
+            source = null
+            val list = recents.all()
+            val items = JSONArray()
+            for (entry in list) items.put(JSONObject().put("name", entry.name).put("detail", entry.detail ?: ""))
+            mainHandler.post {
+                shownRecents = list
+                deliver(JSONObject().put("kind", "welcome").put("recents", items))
+            }
+        }
+    }
+
+    private fun openRecent(entry: Recents.Entry) {
+        openFresh(Source(entry.uri, null, located(entry.uri, entry.vaultKey, entry.relativePath)))
     }
 
     private fun showWithoutSource(payload: JSONObject) {
@@ -186,8 +280,10 @@ class ViewerActivity : Activity() {
                 bytes = readBytes(target.uri)
                 documentFor(bytes, name, target.mime ?: runCatching { contentResolver.getType(target.uri) }.getOrNull())
             } catch (_: SecurityException) {
+                recents.remove(target.uri)
                 errorPayload(getString(R.string.error_no_permission))
             } catch (_: FileNotFoundException) {
+                recents.remove(target.uri)
                 errorPayload(getString(R.string.error_not_found))
             } catch (e: Exception) {
                 Log.w(TAG, "No se pudo leer el archivo", e)
@@ -200,20 +296,44 @@ class ViewerActivity : Activity() {
             mainHandler.post { deliver(payload) }
 
             val content = bytes
-            if (isDocument && target.located == null && content != null) {
-                val located = runCatching { vaults.locate(target.uri, name, content) }
+            var located = target.located
+            if (isDocument && located == null && content != null) {
+                located = runCatching { vaults.locate(target.uri, name, content) }
                     .onFailure { Log.w(TAG, "No se pudo buscar la bóveda", it) }
                     .getOrNull()
                 if (located != null && source === target) source = target.copy(located = located)
             }
+            if (isDocument) remember(target.uri, name ?: target.uri.lastPathSegment ?: "", located)
         }
+    }
+
+    /** Lo añade a Recientes si se podrá volver a abrir. Solo en [io]. */
+    private fun remember(uri: Uri, name: String, located: Located?) {
+        val entry = when {
+            located != null -> Recents.Entry(
+                located.documentUri,
+                name,
+                "${located.vault.name}/${located.relativePath.substringBeforeLast('/', "")}".trimEnd('/'),
+                located.vault.key,
+                located.relativePath,
+            )
+            contentResolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission } ->
+                Recents.Entry(uri, name, null, null, null)
+            else -> return
+        }
+        recents.add(entry)
     }
 
     private fun documentFor(bytes: ByteArray?, name: String?, mime: String?): JSONObject {
         if (bytes == null) return errorPayload(getString(R.string.error_too_large, MAX_BYTES / (1024 * 1024)))
         val decoded = TextDecoder.decode(bytes)
         if (decoded.looksBinary) return errorPayload(getString(R.string.error_binary))
-        return documentPayload(decoded.text, name, DocumentKind.detect(name, mime))
+        val kind = DocumentKind.detect(name, mime)
+        // Un Markdown enorme tardaría en renderizarse; se muestra como texto y se avisa.
+        if (kind == DocumentKind.MARKDOWN && bytes.size > LARGE_MARKDOWN_BYTES) {
+            return documentPayload(decoded.text, name, DocumentKind.PLAIN_TEXT).put("notice", getString(R.string.large_file_notice))
+        }
+        return documentPayload(decoded.text, name, kind)
     }
 
     /** El contenido completo, o null si pasa de [MAX_BYTES]. */
@@ -250,6 +370,7 @@ class ViewerActivity : Activity() {
 
     private fun deliver(payload: JSONObject) {
         payload.put("theme", if (isNightMode()) "dark" else "light")
+        payload.put("monospace", settings.monospace)
         currentDocument = payload.takeIf { it.optString("kind") == "document" }
         if (::titleView.isInitialized) showTitle(payload) else mainHandler.post { showTitle(payload) }
         if (pageReady) send(payload) else pendingPayload = payload
@@ -260,6 +381,7 @@ class ViewerActivity : Activity() {
     }
 
     private fun send(payload: JSONObject) {
+        if (::findBar.isInitialized && findBar.visibility == View.VISIBLE) closeFindBar()
         webView.evaluateJavascript("window.visor.render($payload)", null)
     }
 
@@ -383,6 +505,10 @@ class ViewerActivity : Activity() {
             val results = JSONObject()
             if (located != null) {
                 val requests = runCatching { JSONArray(json) }.getOrNull() ?: JSONArray()
+                val embeds = (0 until requests.length()).mapNotNull { i ->
+                    requests.optJSONObject(i)?.takeIf { it.optBoolean("embed") }
+                        ?.let { "${it.optString("kind")}\n${it.optString("target")}" }
+                }.toSet()
                 var index = vaults.index(located.vault)
                 var resolved = resolveAll(index, requests, located.relativePath)
                 // Si falta algo, puede ser un archivo nuevo: se recorre la bóveda otra vez (una vez).
@@ -396,6 +522,9 @@ class ViewerActivity : Activity() {
                     if (path != null && isImage(path)) {
                         result.put("src", "/vault/${located.vault.key}/${Uri.encode(path, "/")}")
                     }
+                    if (path != null && key in embeds && opensInViewer(path)) {
+                        embedText(located.vault, index, path)?.let { result.put("markdown", it) }
+                    }
                     results.put(key, result)
                 }
             }
@@ -405,6 +534,13 @@ class ViewerActivity : Activity() {
             }
         }
     }
+
+    /** El texto de una nota para incrustarla (![[Nota]]), o null si no se puede leer. */
+    private fun embedText(vault: Vault, index: VaultIndex, path: String): String? = runCatching {
+        val id = index.documentIdFor(path) ?: return null
+        val bytes = contentResolver.openInputStream(vaults.documentUri(vault, id))?.use { it.readAtMost(MAX_EMBED_BYTES) }
+        bytes?.let { TextDecoder.decode(it) }?.takeUnless { it.looksBinary }?.text
+    }.onFailure { Log.w(TAG, "No se pudo incrustar $path", it) }.getOrNull()
 
     private fun resolveAll(index: VaultIndex, requests: JSONArray, from: String): Map<String, String?> {
         val resolved = LinkedHashMap<String, String?>()
@@ -482,6 +618,10 @@ class ViewerActivity : Activity() {
     // --- Atrás: volver a la nota anterior -----------------------------------------------------
 
     private fun goBack() {
+        if (findBar.visibility == View.VISIBLE) {
+            closeFindBar()
+            return
+        }
         val entry = history.removeLastOrNull() ?: return
         updateBackHandling()
         restartTiming()
@@ -500,10 +640,11 @@ class ViewerActivity : Activity() {
     private fun updateBackCallback() {
         val callback = backCallback as? OnBackInvokedCallback
             ?: OnBackInvokedCallback { goBack() }.also { backCallback = it }
-        if (history.isNotEmpty() && !backRegistered) {
+        val needed = history.isNotEmpty() || (::findBar.isInitialized && findBar.visibility == View.VISIBLE)
+        if (needed && !backRegistered) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
             backRegistered = true
-        } else if (history.isEmpty() && backRegistered) {
+        } else if (!needed && backRegistered) {
             onBackInvokedDispatcher.unregisterOnBackInvokedCallback(callback)
             backRegistered = false
         }
@@ -511,7 +652,7 @@ class ViewerActivity : Activity() {
 
     @Deprecated("Solo se usa hasta Android 12; después, OnBackInvokedCallback")
     override fun onBackPressed() {
-        if (history.isNotEmpty()) {
+        if (history.isNotEmpty() || findBar.visibility == View.VISIBLE) {
             goBack()
         } else {
             @Suppress("DEPRECATION")
@@ -605,6 +746,7 @@ class ViewerActivity : Activity() {
             .setPositiveButton(R.string.vault_remove) { _, _ ->
                 io.execute {
                     vaults.remove(vault)
+                    recents.removeVault(vault.key)
                     val current = source
                     if (current?.located?.vault?.key == vault.key) source = current.copy(located = null)
                     mainHandler.post { js("window.visor.refreshLinks()") }
@@ -662,6 +804,11 @@ class ViewerActivity : Activity() {
         @JavascriptInterface
         fun openLink(kind: String, target: String, scrollY: Int) =
             mainHandler.post { this@ViewerActivity.openLink(kind, target, scrollY) }
+
+        @JavascriptInterface
+        fun openRecent(index: Int) = mainHandler.post {
+            shownRecents.getOrNull(index)?.let(::openRecent)
+        }
     }
 
     // --- WebView ------------------------------------------------------------------------------
@@ -675,14 +822,18 @@ class ViewerActivity : Activity() {
             domStorageEnabled = false
             setSupportZoom(false)
         }
+        applyTextZoom()
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
             // El modo oscuro lo pone nuestro CSS, no el oscurecimiento automático de Chromium.
             WebSettingsCompat.setAlgorithmicDarkeningAllowed(webView.settings, false)
         }
         webView.addJavascriptInterface(Bridge(), "VisorAndroid")
         webView.webViewClient = object : WebViewClientCompat() {
-            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                assetLoader.shouldInterceptRequest(request.url)
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                if (request.url.host == WebViewAssetLoader.DEFAULT_DOMAIN) return assetLoader.shouldInterceptRequest(request.url)
+                // Imágenes de internet bloqueadas en Ajustes: no salen de la app.
+                return if (settings.remoteImages) null else blockedResponse()
+            }
 
             // Toda navegación fuera del renderizador se abre en otra app (navegador, correo…).
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -692,6 +843,14 @@ class ViewerActivity : Activity() {
         }
         webView.loadUrl(VIEWER_URL)
     }
+
+    /** El tamaño de letra del sistema (accesibilidad) por el elegido en Ajustes. */
+    private fun applyTextZoom() {
+        webView.settings.textZoom = Math.round(resources.configuration.fontScale * settings.textScale)
+    }
+
+    private fun blockedResponse() =
+        WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
 
     private fun openExternally(uri: Uri) {
         if (uri.scheme !in setOf("http", "https", "mailto", "tel")) return
@@ -728,14 +887,20 @@ class ViewerActivity : Activity() {
                 val toggle = if (it.optString("mode") == "markdown") R.string.menu_view_as_text else R.string.menu_view_as_markdown
                 menu.add(0, MENU_TOGGLE_MODE, 0, toggle)
             }
-            menu.add(0, MENU_OPEN, 1, R.string.menu_open_file)
-            menu.add(0, MENU_VAULTS, 2, R.string.menu_vaults)
-            menu.add(0, MENU_VERSION, 3, getString(R.string.menu_version, BuildConfig.VERSION_NAME)).isEnabled = false
+            if (currentDocument != null) menu.add(0, MENU_FIND, 1, R.string.menu_find)
+            menu.add(0, MENU_OPEN, 2, R.string.menu_open_file)
+            menu.add(0, MENU_RECENTS, 3, R.string.menu_recents)
+            menu.add(0, MENU_VAULTS, 4, R.string.menu_vaults)
+            menu.add(0, MENU_SETTINGS, 5, R.string.menu_settings)
+            menu.add(0, MENU_VERSION, 6, getString(R.string.menu_version, BuildConfig.VERSION_NAME)).isEnabled = false
             setOnMenuItemClickListener {
                 when (it.itemId) {
                     MENU_OPEN -> pickFileInternal()
                     MENU_TOGGLE_MODE -> toggleMode()
+                    MENU_FIND -> openFindBar()
+                    MENU_RECENTS -> showRecents()
                     MENU_VAULTS -> showVaults()
+                    MENU_SETTINGS -> showSettings()
                 }
                 true
             }
@@ -747,7 +912,175 @@ class ViewerActivity : Activity() {
     private fun toggleMode() {
         val document = currentDocument ?: return
         val mode = if (document.optString("mode") == "markdown") "text" else "markdown"
+        document.remove("notice")
         deliver(document.put("mode", mode))
+    }
+
+    // --- Recientes ----------------------------------------------------------------------------
+
+    private fun showRecents() {
+        io.execute {
+            val list = recents.all()
+            mainHandler.post {
+                AlertDialog.Builder(this)
+                    .setTitle(R.string.recents_title)
+                    .apply {
+                        if (list.isEmpty()) {
+                            setMessage(R.string.recents_empty)
+                        } else {
+                            val labels = list.map { entry -> entry.detail?.let { "${entry.name}  ·  $it" } ?: entry.name }
+                            setItems(labels.toTypedArray()) { _, which -> openRecent(list[which]) }
+                        }
+                    }
+                    .setNegativeButton(R.string.close, null)
+                    .show()
+            }
+        }
+    }
+
+    // --- Buscar en la nota --------------------------------------------------------------------
+
+    private fun setUpFindBar() {
+        findBar = findViewById(R.id.find_bar)
+        findInput = findViewById(R.id.find_input)
+        findCount = findViewById(R.id.find_count)
+        findInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                val query = s?.toString().orEmpty()
+                if (query.isEmpty()) {
+                    webView.clearMatches()
+                    findCount.text = ""
+                } else {
+                    webView.findAllAsync(query)
+                }
+            }
+        })
+        findInput.setOnEditorActionListener { _, actionId, event ->
+            val enter = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
+            if (actionId == EditorInfo.IME_ACTION_SEARCH || enter) {
+                webView.findNext(true)
+                true
+            } else {
+                false
+            }
+        }
+        findViewById<View>(R.id.find_previous).setOnClickListener { webView.findNext(false) }
+        findViewById<View>(R.id.find_next).setOnClickListener { webView.findNext(true) }
+        findViewById<View>(R.id.find_close).setOnClickListener { closeFindBar() }
+    }
+
+    private fun openFindBar() {
+        findBar.visibility = View.VISIBLE
+        updateBackHandling()
+        webView.setFindListener { active, total, done ->
+            if (done) findCount.text = if (total == 0) "0" else getString(R.string.find_count, active + 1, total)
+        }
+        findInput.requestFocus()
+        findInput.selectAll()
+        getSystemService(InputMethodManager::class.java)?.showSoftInput(findInput, InputMethodManager.SHOW_IMPLICIT)
+        if (findInput.text.isNotEmpty()) webView.findAllAsync(findInput.text.toString())
+    }
+
+    private fun closeFindBar() {
+        getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(findInput.windowToken, 0)
+        webView.clearMatches()
+        webView.setFindListener(null)
+        findCount.text = ""
+        findBar.visibility = View.GONE
+        updateBackHandling()
+    }
+
+    // --- Ajustes ------------------------------------------------------------------------------
+
+    private fun showSettings() {
+        val themeName = getString(
+            when (settings.theme) {
+                Settings.Theme.SYSTEM -> R.string.theme_system
+                Settings.Theme.LIGHT -> R.string.theme_light
+                Settings.Theme.DARK -> R.string.theme_dark
+            },
+        )
+        val items = arrayOf(
+            getString(R.string.settings_theme, themeName),
+            getString(R.string.settings_text_size, settings.textScale),
+            getString(
+                R.string.settings_remote_images,
+                getString(if (settings.remoteImages) R.string.remote_images_on else R.string.remote_images_off),
+            ),
+            getString(
+                R.string.settings_monospace,
+                getString(if (settings.monospace) R.string.monospace_on else R.string.monospace_off),
+            ),
+        )
+        AlertDialog.Builder(this)
+            .setTitle(R.string.settings_title)
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> chooseTheme()
+                    1 -> chooseTextScale()
+                    2 -> chooseFlag(R.string.remote_images_on, R.string.remote_images_off, settings.remoteImages) {
+                        settings.remoteImages = it
+                        reloadCurrent()
+                    }
+                    3 -> chooseFlag(R.string.monospace_on, R.string.monospace_off, settings.monospace) {
+                        settings.monospace = it
+                        currentDocument?.let(::deliver)
+                    }
+                }
+            }
+            .setNegativeButton(R.string.close, null)
+            .show()
+    }
+
+    private fun chooseTheme() {
+        val themes = Settings.Theme.entries
+        val labels = arrayOf(getString(R.string.theme_system), getString(R.string.theme_light), getString(R.string.theme_dark))
+        AlertDialog.Builder(this)
+            .setTitle(R.string.settings_title)
+            .setSingleChoiceItems(labels, themes.indexOf(settings.theme)) { dialog, which ->
+                dialog.dismiss()
+                if (themes[which] != settings.theme) {
+                    settings.theme = themes[which]
+                    recreate() // los colores nativos (barras, menús) vienen de los recursos
+                }
+            }
+            .show()
+    }
+
+    private fun chooseTextScale() {
+        val scales = Settings.TEXT_SCALES
+        AlertDialog.Builder(this)
+            .setTitle(R.string.settings_title)
+            .setSingleChoiceItems(scales.map { "$it %" }.toTypedArray(), scales.indexOf(settings.textScale)) { dialog, which ->
+                dialog.dismiss()
+                settings.textScale = scales[which]
+                applyTextZoom()
+            }
+            .show()
+    }
+
+    private fun chooseFlag(on: Int, off: Int, current: Boolean, set: (Boolean) -> Unit) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.settings_title)
+            .setSingleChoiceItems(arrayOf(getString(on), getString(off)), if (current) 0 else 1) { dialog, which ->
+                dialog.dismiss()
+                if ((which == 0) != current) set(which == 0)
+            }
+            .show()
+    }
+
+    /** Vuelve a mostrar la nota actual (sin releerla si no hay archivo), conservando la posición. */
+    private fun reloadCurrent() {
+        val document = currentDocument ?: return
+        val current = source
+        if (current != null) {
+            val mode = document.optString("mode")
+            load(current) { it.put("keepScroll", true).put("mode", mode) }
+        } else {
+            deliver(document.put("keepScroll", true))
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -772,12 +1105,21 @@ class ViewerActivity : Activity() {
         const val TAG = "MarkdownVisor"
         const val VIEWER_URL = "https://${WebViewAssetLoader.DEFAULT_DOMAIN}/assets/viewer/index.html"
         const val MAX_BYTES = 10 * 1024 * 1024
+        const val LARGE_MARKDOWN_BYTES = 2 * 1024 * 1024
+        const val MAX_EMBED_BYTES = 512 * 1024
+        const val STATE_URI = "uri"
+        const val STATE_MIME = "mime"
+        const val STATE_VAULT = "vault"
+        const val STATE_PATH = "path"
         const val REQUEST_PICK_FILE = 1
         const val REQUEST_PICK_VAULT = 2
         const val MENU_OPEN = 1
         const val MENU_VERSION = 2
         const val MENU_TOGGLE_MODE = 3
         const val MENU_VAULTS = 4
+        const val MENU_FIND = 5
+        const val MENU_RECENTS = 6
+        const val MENU_SETTINGS = 7
 
         private val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif")
 

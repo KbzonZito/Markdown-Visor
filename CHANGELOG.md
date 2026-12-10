@@ -39,4 +39,15 @@ lo nuevo sube el número menor y los arreglos suben el de parche.
 - "Ver como texto" / "Ver como Markdown" en el menú.
 - Los enlaces externos se abren en el navegador.
 - Detecta la codificación (UTF-8, UTF-16 y Windows-1252 para `.txt` antiguos).
-- Tema claro y oscuro según el sistema.
+- Tema claro, oscuro o como el sistema (menú → Ajustes).
+- `![[Nota]]` y `![[Nota#Sección]]` muestran la nota (o esa sección) dentro de la actual.
+- Buscar en la nota, con contador y saltos entre coincidencias.
+- Recientes: en la pantalla de inicio y en el menú. Guarda las notas de carpetas autorizadas y
+  los archivos abiertos con "Abrir archivo…" (lo que llega con "Abrir con" trae un permiso
+  temporal y no se puede volver a abrir más tarde).
+- Ajustes: tamaño del texto (encima del tamaño de letra del sistema), bloquear las imágenes de
+  internet y letra normal o monoespaciada para el texto plano.
+- Si la nota cambia fuera de la app (por ejemplo, en Obsidian), se recarga al volver,
+  en la misma posición.
+- Los Markdown de más de 2 MB se abren como texto, para que abran rápido.
+- APK más pequeño (R8) y arranque más rápido (perfil de arranque precompilado).

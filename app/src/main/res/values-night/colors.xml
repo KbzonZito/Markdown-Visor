@@ -5,5 +5,6 @@
     <color name="bar">#262626</color>
     <color name="divider">#363636</color>
     <color name="text">#DADADA</color>
+    <color name="text_muted">#9A9A9A</color>
     <color name="accent">#8A6CF0</color>
 </resources>

@@ -1,0 +1,9 @@
+# Perfil de arranque: lo que se compila por adelantado al instalar (androidx.profileinstaller).
+# Abrir un archivo pasa por todo el código de la app y del núcleo, y por la parte de WebKit
+# que sirve los assets, así que se incluyen enteros.
+HSPLcom/kbzonzito/markdownvisor/**->**(**)**
+Lcom/kbzonzito/markdownvisor/**;
+HSPLandroidx/webkit/**->**(**)**
+Landroidx/webkit/**;
+HSPLandroidx/core/view/**->**(**)**
+Landroidx/core/view/**;

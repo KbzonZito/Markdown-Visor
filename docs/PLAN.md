@@ -172,7 +172,7 @@ Cada fase termina con algo instalable y probado.
 - Gestión de carpetas autorizadas (SAF), índice de archivos, resolución de wikilinks (`core`, con tests), pila de navegación y embeds de imágenes.
 - ✅ **Listo cuando:** dentro de una bóveda real se puede navegar de nota en nota con wikilinks y volver atrás.
 
-### Fase 6 — Pulido y publicación
+### Fase 6 — Pulido y publicación — pulido ✔︎ (hecho); falta publicar la v1.0.0
 - Ajustes: tema, tamaño de letra, imágenes remotas y fuente monoespaciada para `.txt`.
 - Buscar en la página (`findAllAsync`), lista de archivos recientes, embeds de notas `![[Nota]]` y archivos grandes.
 - Accesibilidad (TalkBack, contraste), R8/minify, Baseline Profile e icono definitivo.

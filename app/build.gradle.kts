@@ -44,8 +44,10 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName(if (keystorePath != null) "release" else "debug")
-            // R8 y reducción de recursos llegan en la fase 6.
-            isMinifyEnabled = false
+            // R8 quita el código y los recursos sin usar (el APK baja y arranca antes).
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 
@@ -69,6 +71,8 @@ dependencies {
     implementation(project(":core"))
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.webkit:webkit:1.14.0")
+    // Compila por adelantado el código del arranque (src/main/baseline-prof.txt) al instalar.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
 }
 
 // El renderizador (web/) se compila en assets/viewer/ antes de cada build.

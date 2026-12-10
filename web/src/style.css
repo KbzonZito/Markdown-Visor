@@ -99,6 +99,22 @@ body {
   overflow-wrap: anywhere;
 }
 
+html.proportional-text .plain-text {
+  font-family: var(--font-text);
+  font-size: 1em;
+  line-height: var(--line-height);
+}
+
+.notice {
+  margin: 0 0 1em;
+  padding: 0.6em 0.9em;
+  border-radius: var(--radius-m);
+  background: var(--background-secondary);
+  color: var(--text-muted);
+  font-family: var(--font-text);
+  font-size: 0.9em;
+}
+
 /* --- Markdown ---------------------------------------------------------------------------- */
 
 .markdown > :first-child {
@@ -714,6 +730,23 @@ details.callout:not([open]) .callout-fold {
   color: rgb(233, 49, 71) !important;
 }
 
+/* --- Notas incrustadas (![[Nota]]) ------------------------------------------------------ */
+
+.markdown-embed {
+  margin: 0 0 1em;
+  padding: 0.2em 0 0.2em 1em;
+  border-inline-start: 2px solid var(--interactive-accent);
+}
+
+.markdown-embed-title {
+  font-weight: 600;
+  margin-bottom: 0.4em;
+}
+
+.markdown-embed-content > :last-child {
+  margin-bottom: 0;
+}
+
 /* --- Pantallas de bienvenida y error ------------------------------------------------------ */
 
 .welcome,
@@ -740,7 +773,7 @@ details.callout:not([open]) .callout-fold {
   border-radius: var(--radius-s);
 }
 
-.welcome button {
+.welcome button[data-action='pick-file'] {
   margin-top: 1em;
   padding: 0.7em 1.4em;
   font: inherit;
@@ -749,4 +782,42 @@ details.callout:not([open]) .callout-fold {
   background: var(--interactive-accent);
   border: none;
   border-radius: var(--radius-m);
+}
+
+.recents-title {
+  margin: 2.5em 0 0.5em;
+  font-size: 1em;
+  color: var(--text-muted);
+  text-align: start;
+}
+
+.recents {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  text-align: start;
+}
+
+.recent {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0.65em 0.2em;
+  border: none;
+  border-bottom: 1px solid var(--background-modifier-border);
+  background: none;
+  color: var(--text-normal);
+  font: inherit;
+  text-align: start;
+}
+
+.recent-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.recent-detail {
+  color: var(--text-muted);
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
 }
