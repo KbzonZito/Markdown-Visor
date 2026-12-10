@@ -138,7 +138,7 @@ Intent (VIEW/SEND) ──► ViewerActivity
 
 Cada fase termina con algo instalable y probado.
 
-### Fase 0 — Esqueleto y CI
+### Fase 0 — Esqueleto y CI ✔︎ (hecha)
 - Proyecto Gradle (Kotlin, AGP actual, `minSdk 26`, `targetSdk 35`) con los módulos `app`, `core` y `web`.
 - `ViewerActivity` con los intent filters, que lee el archivo y lo muestra **como texto plano** en la WebView.
 - GitHub Actions que pasa los tests de `web/` (vitest) y de `core/` (JUnit) y compila el **APK release firmado con la llave de siempre** (ver sección 8). Cada push a `main` deja el APK como artefacto, y cada etiqueta `v*` publica una Release.
