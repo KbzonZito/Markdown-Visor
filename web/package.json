@@ -1,0 +1,14 @@
+{
+  "name": "markdown-visor-web",
+  "private": true,
+  "type": "module",
+  "description": "Renderizador de Markdown Visor. Se compila en app/src/main/assets/viewer/.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "vitest": "5.1.2"
+  }
+}

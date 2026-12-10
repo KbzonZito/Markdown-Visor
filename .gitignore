@@ -1,0 +1,25 @@
+# Gradle / Android
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+builds/
+.idea/
+*.iml
+.kotlin/
+
+# Renderizador compilado (lo genera web/build.mjs)
+app/src/main/assets/viewer/
+
+# Node
+node_modules/
+
+# Llaves y secretos
+*.jks
+*.keystore
+*.p12
+signing.env
+.env*
+
+.DS_Store

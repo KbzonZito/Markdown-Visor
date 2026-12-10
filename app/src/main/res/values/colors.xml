@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Iguales a las variables de web/src/style.css (tema claro) -->
+    <color name="background">#FFFFFF</color>
+    <color name="bar">#F6F6F6</color>
+    <color name="divider">#E3E3E3</color>
+    <color name="text">#222222</color>
+    <color name="accent">#7852EE</color>
+    <color name="icon_background">#7852EE</color>
+</resources>

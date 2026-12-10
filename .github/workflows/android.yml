@@ -1,0 +1,98 @@
+name: Android APK
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Web tests
+        working-directory: web
+        run: |
+          npm ci
+          npm test
+
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        if: env.KEYSTORE_BASE64 != ''
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+
+      # Sin los secretos cada compilación usa una llave debug nueva y el APK no se instala
+      # como actualización. Se arregla una vez con scripts/setup-signing.sh.
+      - name: Warn about missing signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        if: env.KEYSTORE_BASE64 == ''
+        run: echo "::warning::Sin secretos de firma; este APK usa una llave debug y no actualiza la app instalada. Corre scripts/setup-signing.sh."
+
+      # La etiqueta tiene que coincidir con version.properties (scripts/release.sh hace ambas).
+      - name: Check version
+        id: version
+        run: |
+          VERSION=$(grep '^version=' version.properties | cut -d= -f2)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/v* && "$GITHUB_REF_NAME" != "v$VERSION" ]]; then
+            echo "::error::La etiqueta $GITHUB_REF_NAME no coincide con la versión $VERSION de version.properties"
+            exit 1
+          fi
+
+      - name: Build APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          # Lo que no es release queda marcado para no confundirlo.
+          SUFFIX=""
+          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then
+            SUFFIX="-dev.$GITHUB_RUN_NUMBER"
+          fi
+          export VERSION_SUFFIX="$SUFFIX"
+          chmod +x gradlew
+          ./gradlew :core:test assembleRelease --no-daemon
+          mv app/build/outputs/apk/release/app-release.apk \
+            "$GITHUB_WORKSPACE/markdown-visor-${{ steps.version.outputs.version }}$SUFFIX.apk"
+
+      # Los push que no son release solo dejan el APK como artefacto del workflow.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: markdown-visor-apk
+          path: markdown-visor-*.apk
+          retention-days: 14
+
+      # Las etiquetas de versión (v1.2.3) publican una release con su parte del CHANGELOG.
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '
+            /^## / { p = index($0, "[" v "]") > 0; next }
+            p
+          ' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" "markdown-visor-$VERSION.apk" \
+            --title "Markdown Visor $VERSION" --notes-file notes.md --latest

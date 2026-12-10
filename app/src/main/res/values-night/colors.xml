@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Iguales a las variables de web/src/style.css (tema oscuro) -->
+    <color name="background">#1E1E1E</color>
+    <color name="bar">#262626</color>
+    <color name="divider">#363636</color>
+    <color name="text">#DADADA</color>
+    <color name="accent">#8A6CF0</color>
+</resources>
