@@ -6,11 +6,17 @@ const bridge = window.VisorAndroid;
 const content = document.getElementById('content');
 const sanitize = createSanitizer(window);
 
+// Líneas del archivo tal como se mostraron: al marcar una tarea se envían a Android para que
+// compruebe que el archivo no cambió. null si el documento no se puede guardar.
+let lines = null;
+
 function render(payload) {
   document.documentElement.dataset.theme = payload.theme === 'dark' ? 'dark' : 'light';
   document.documentElement.dataset.mode = payload.mode ?? '';
+  const scroll = window.scrollY;
   content.innerHTML = renderPayload(payload, { sanitize });
-  window.scrollTo(0, 0);
+  lines = payload.kind === 'document' && payload.editable ? splitLines(payload.text ?? '') : null;
+  window.scrollTo(0, payload.keepScroll ? scroll : 0);
   // Avisar después de pintar, para medir el tiempo real hasta ver el documento.
   requestAnimationFrame(() => bridge?.onRendered());
   enhance();
@@ -37,9 +43,8 @@ content.addEventListener('click', (event) => {
   }
   // Enlaces dentro del documento (notas al pie, índice): se desplaza aquí mismo.
   // El resto de enlaces los decide Android (los externos se abren en el navegador).
-  // Fase 2: los checkboxes se ven pero aún no se guardan (fase 4).
   if (event.target.matches('input[type="checkbox"]')) {
-    event.preventDefault();
+    onCheckbox(event);
     return;
   }
   const link = event.target.closest('a[href^="#"]');
@@ -50,5 +55,48 @@ content.addEventListener('click', (event) => {
   }
 });
 
-window.visor = { render };
+/** Igual que markdown-it: LF, CRLF o CR. */
+function splitLines(text) {
+  return text.split(/\r\n|\r|\n/);
+}
+
+/**
+ * Tocar una tarea: el checkbox cambia en seguida y queda bloqueado hasta que Android confirme
+ * que se guardó (taskSaved) o no (taskFailed, que lo devuelve a como estaba).
+ */
+function onCheckbox(event) {
+  const box = event.target;
+  const line = Number(box.dataset.line);
+  if (!box.classList.contains('task-list-item-checkbox') || !lines || !(line in lines) || !bridge) {
+    event.preventDefault();
+    return;
+  }
+  box.disabled = true;
+  bridge.toggleTask(line, lines[line], box.checked);
+}
+
+function checkboxesOf(line) {
+  return content.querySelectorAll(`input.task-list-item-checkbox[data-line="${line}"]`);
+}
+
+function taskSaved(line, newLine, checked) {
+  if (lines) lines[line] = newLine;
+  for (const box of checkboxesOf(line)) {
+    box.disabled = false;
+    box.checked = checked;
+    box.removeAttribute('data-task');
+    const item = box.closest('.task-list-item');
+    item?.classList.toggle('is-checked', checked);
+    item?.setAttribute('data-task', checked ? 'x' : '');
+  }
+}
+
+function taskFailed(line) {
+  for (const box of checkboxesOf(line)) {
+    box.disabled = false;
+    box.checked = !box.checked;
+  }
+}
+
+window.visor = { render, taskSaved, taskFailed };
 bridge?.onReady();

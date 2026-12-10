@@ -1,6 +1,7 @@
 package com.kbzonzito.markdownvisor
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.Configuration
@@ -19,6 +20,7 @@ import android.webkit.WebView
 import android.widget.ImageButton
 import android.widget.PopupMenu
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.content.IntentCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -29,7 +31,9 @@ import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 import androidx.webkit.WebViewFeature
 import com.kbzonzito.markdownvisor.core.DocumentKind
+import com.kbzonzito.markdownvisor.core.TaskToggle
 import com.kbzonzito.markdownvisor.core.TextDecoder
+import com.kbzonzito.markdownvisor.core.ToggleResult
 import java.io.ByteArrayOutputStream
 import java.io.FileNotFoundException
 import java.io.InputStream
@@ -60,6 +64,9 @@ class ViewerActivity : Activity() {
     private var timingLogged = false
     /** El documento que se está mostrando, para cambiar entre Markdown y texto sin releerlo. */
     private var currentDocument: JSONObject? = null
+    /** De dónde se leyó (null si llegó como texto compartido): ahí se guardan los checkboxes. */
+    private var currentUri: Uri? = null
+    private var currentMime: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         startedAt = SystemClock.elapsedRealtime()
@@ -136,13 +143,20 @@ class ViewerActivity : Activity() {
 
     private fun readUri(uri: Uri, mimeType: String?): JSONObject {
         val name = displayName(uri)
-        val stream = contentResolver.openInputStream(uri) ?: throw FileNotFoundException(uri.toString())
-        val bytes = stream.use { it.readAtMost(MAX_BYTES) }
+        val bytes = readBytes(uri)
             ?: return errorPayload(getString(R.string.error_too_large, MAX_BYTES / (1024 * 1024)))
         val decoded = TextDecoder.decode(bytes)
         if (decoded.looksBinary) return errorPayload(getString(R.string.error_binary))
         val mime = mimeType ?: runCatching { contentResolver.getType(uri) }.getOrNull()
         return documentPayload(decoded.text, name, DocumentKind.detect(name, mime))
+            .put("editable", true)
+            .also { mainHandler.post { currentUri = uri; currentMime = mimeType } }
+    }
+
+    /** El contenido completo, o null si pasa de [MAX_BYTES]. */
+    private fun readBytes(uri: Uri): ByteArray? {
+        val stream = contentResolver.openInputStream(uri) ?: throw FileNotFoundException(uri.toString())
+        return stream.use { it.readAtMost(MAX_BYTES) }
     }
 
     private fun displayName(uri: Uri): String? {
@@ -173,6 +187,107 @@ class ViewerActivity : Activity() {
         if (pageReady) send(payload) else pendingPayload = payload
     }
 
+    // --- Checkboxes: guardar el cambio en el archivo -----------------------------------------
+
+    private sealed interface SaveOutcome {
+        class Saved(val newLine: String, val text: String) : SaveOutcome
+        data object ReadOnly : SaveOutcome
+        data object Outdated : SaveOutcome
+        class Failed(val message: String) : SaveOutcome
+    }
+
+    /**
+     * Vuelve a leer el archivo, comprueba que la línea siga siendo [expectedLine] (si no, alguien lo
+     * cambió desde que se abrió), cambia solo el estado de la tarea, lo escribe y lo relee para
+     * confirmar que quedó bien. Todo en el hilo de fondo, una escritura a la vez.
+     */
+    private fun saveTask(line: Int, expectedLine: String, checked: Boolean) {
+        val uri = currentUri
+        if (uri == null) {
+            taskFailed(line)
+            return
+        }
+        io.execute {
+            val outcome = try {
+                val original = readBytes(uri) ?: throw IllegalStateException("archivo demasiado grande")
+                when (val result = TaskToggle.toggle(original, line, expectedLine, checked)) {
+                    ToggleResult.LineChanged -> SaveOutcome.Outdated
+                    ToggleResult.NotATask -> SaveOutcome.Failed(getString(R.string.save_not_a_task))
+                    is ToggleResult.Changed -> {
+                        writeBytes(uri, result.bytes, original.size)
+                        if (!readBytes(uri).contentEquals(result.bytes)) {
+                            SaveOutcome.Failed(getString(R.string.save_not_written))
+                        } else {
+                            SaveOutcome.Saved(result.newLine, TextDecoder.decode(result.bytes).text)
+                        }
+                    }
+                }
+            } catch (_: SecurityException) {
+                SaveOutcome.ReadOnly
+            } catch (e: Exception) {
+                Log.w(TAG, "No se pudo guardar la tarea", e)
+                SaveOutcome.Failed(e.message ?: e.javaClass.simpleName)
+            }
+            mainHandler.post { onSaveOutcome(uri, line, checked, outcome) }
+        }
+    }
+
+    /**
+     * "wt" vacía el archivo antes de escribir. Algunos proveedores no lo aceptan; entonces se usa
+     * "w", que es seguro solo si el contenido nuevo mide lo mismo (lo normal: se cambió un byte).
+     */
+    private fun writeBytes(uri: Uri, bytes: ByteArray, originalSize: Int) {
+        val stream = try {
+            contentResolver.openOutputStream(uri, "wt")
+        } catch (e: SecurityException) {
+            throw e
+        } catch (e: Exception) {
+            if (bytes.size != originalSize) throw e
+            contentResolver.openOutputStream(uri, "w")
+        } ?: throw FileNotFoundException(uri.toString())
+        stream.use { it.write(bytes) }
+    }
+
+    private fun onSaveOutcome(uri: Uri, line: Int, checked: Boolean, outcome: SaveOutcome) {
+        if (uri != currentUri) return // se abrió otro archivo mientras tanto
+        when (outcome) {
+            is SaveOutcome.Saved -> {
+                currentDocument?.put("text", outcome.text)
+                webView.evaluateJavascript(
+                    "window.visor.taskSaved($line, ${JSONObject.quote(outcome.newLine)}, $checked)",
+                    null,
+                )
+            }
+            SaveOutcome.ReadOnly -> {
+                taskFailed(line)
+                showReadOnlyDialog()
+            }
+            SaveOutcome.Outdated -> {
+                taskFailed(line)
+                Toast.makeText(this, R.string.save_outdated, Toast.LENGTH_LONG).show()
+                val mime = currentMime
+                readInBackground { readUri(uri, mime).put("keepScroll", true) }
+            }
+            is SaveOutcome.Failed -> {
+                taskFailed(line)
+                Toast.makeText(this, getString(R.string.save_failed, outcome.message), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun taskFailed(line: Int) {
+        webView.evaluateJavascript("window.visor.taskFailed($line)", null)
+    }
+
+    private fun showReadOnlyDialog() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.read_only_title)
+            .setMessage(R.string.read_only_message)
+            .setPositiveButton(R.string.read_only_open) { _, _ -> pickFileInternal() }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     private fun showTitle(payload: JSONObject) {
         titleView.text = payload.optString("name").ifEmpty { getString(R.string.app_name) }
     }
@@ -200,6 +315,10 @@ class ViewerActivity : Activity() {
 
         @JavascriptInterface
         fun pickFile() = mainHandler.post(::pickFileInternal)
+
+        @JavascriptInterface
+        fun toggleTask(line: Int, expectedLine: String, checked: Boolean) =
+            mainHandler.post { saveTask(line, expectedLine, checked) }
     }
 
     // --- WebView ------------------------------------------------------------------------------
@@ -288,6 +407,8 @@ class ViewerActivity : Activity() {
 
     @Suppress("DEPRECATION")
     private fun pickFileInternal() {
+        // ACTION_OPEN_DOCUMENT devuelve el archivo con permiso de lectura y de escritura (si el
+        // proveedor lo permite), así que los checkboxes se pueden guardar.
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE)
             .setType("*/*")

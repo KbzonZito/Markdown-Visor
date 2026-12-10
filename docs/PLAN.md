@@ -163,7 +163,7 @@ Cada fase termina con algo instalable y probado.
 - Fórmulas dentro de los diagramas: el `MathResolver` de Pele se conecta a KaTeX.
 - ✅ **Listo cuando:** un documento sin diagramas ni fórmulas no carga esas librerías, y uno con ellas las muestra bien.
 
-### Fase 4 — Checkboxes que guardan
+### Fase 4 — Checkboxes que guardan ✔︎ (hecha)
 - `core`: función pura `toggleTask(text, line, expected, checked)` con tests (CRLF, BOM, tareas en callouts y listas anidadas, desfase por frontmatter).
 - Escritura con comprobación previa, manejo de archivos de solo lectura y aviso para autorizar la carpeta.
 - ✅ **Listo cuando:** al marcar una tarea, el cambio se ve en Obsidian, y un archivo modificado por fuera no se sobrescribe.

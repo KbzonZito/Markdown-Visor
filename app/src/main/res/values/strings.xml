@@ -13,4 +13,11 @@
     <string name="error_too_large">El archivo pesa más de %1$d MB.</string>
     <string name="error_binary">Este archivo no parece ser de texto.</string>
     <string name="error_no_picker">No hay un selector de archivos disponible.</string>
+    <string name="save_failed">No se pudo guardar el cambio (%1$s).</string>
+    <string name="save_not_a_task">esa línea ya no es una tarea</string>
+    <string name="save_not_written">el archivo no quedó como debía</string>
+    <string name="save_outdated">El archivo cambió fuera de la app. Se volvió a cargar; toca la casilla otra vez.</string>
+    <string name="read_only_title">Solo lectura</string>
+    <string name="read_only_message">La app con la que abriste este archivo solo permite leerlo, así que el cambio no se puede guardar. Ábrelo desde Markdown Visor con “Abrir archivo…” para poder marcar las tareas.</string>
+    <string name="read_only_open">Abrir archivo…</string>
 </resources>

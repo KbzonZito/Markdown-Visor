@@ -354,6 +354,11 @@ body {
   text-decoration: none;
 }
 
+/* Mientras se guarda */
+.markdown .task-list-item-checkbox:disabled {
+  opacity: 0.55;
+}
+
 /* Estados alternativos ([/], [-], [>], [!]…): recuadro sin rellenar con el símbolo dentro. */
 .markdown .task-list-item-checkbox[data-task],
 .markdown .task-list-item-checkbox[data-task]:checked {
