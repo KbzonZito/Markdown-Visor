@@ -168,7 +168,7 @@ Cada fase termina con algo instalable y probado.
 - Escritura con comprobación previa, manejo de archivos de solo lectura y aviso para autorizar la carpeta.
 - ✅ **Listo cuando:** al marcar una tarea, el cambio se ve en Obsidian, y un archivo modificado por fuera no se sobrescribe.
 
-### Fase 5 — Carpetas, wikilinks e imágenes locales
+### Fase 5 — Carpetas, wikilinks e imágenes locales ✔︎ (hecha)
 - Gestión de carpetas autorizadas (SAF), índice de archivos, resolución de wikilinks (`core`, con tests), pila de navegación y embeds de imágenes.
 - ✅ **Listo cuando:** dentro de una bóveda real se puede navegar de nota en nota con wikilinks y volver atrás.
 

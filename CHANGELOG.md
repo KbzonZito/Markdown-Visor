@@ -28,6 +28,14 @@ lo nuevo sube el número menor y los arreglos suben el de parche.
   de la app (por ejemplo, al sincronizar Obsidian), no se sobrescribe: se vuelve a cargar.
   Si la app que lo abrió no da permiso de escritura, se avisa y se puede abrir con
   "Abrir archivo…".
+- Carpetas autorizadas: se autoriza la carpeta de la bóveda una sola vez (menú → Carpetas
+  autorizadas, o cuando la app lo pide al tocar un enlace).
+- `[[Wikilinks]]` navegables (con alias, `#encabezados` y rutas), enlaces Markdown relativos y
+  `![[embeds]]`. Los que no existen se ven atenuados. El botón Atrás vuelve a la nota anterior,
+  en la misma posición. Los archivos que no son notas (PDF…) se abren con otra app.
+- Imágenes de la bóveda: `![[foto.png|300]]` y `![](adjuntos/foto.png)`.
+- Si el archivo abierto está dentro de una carpeta autorizada, las tareas se guardan a través de
+  ella aunque la app que lo abrió solo diera permiso de lectura.
 - "Ver como texto" / "Ver como Markdown" en el menú.
 - Los enlaces externos se abren en el navegador.
 - Detecta la codificación (UTF-8, UTF-16 y Windows-1252 para `.txt` antiguos).

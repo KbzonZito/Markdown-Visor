@@ -18,6 +18,23 @@
     <string name="save_not_written">el archivo no quedó como debía</string>
     <string name="save_outdated">El archivo cambió fuera de la app. Se volvió a cargar; toca la casilla otra vez.</string>
     <string name="read_only_title">Solo lectura</string>
-    <string name="read_only_message">La app con la que abriste este archivo solo permite leerlo, así que el cambio no se puede guardar. Ábrelo desde Markdown Visor con “Abrir archivo…” para poder marcar las tareas.</string>
+    <string name="read_only_message">La app con la que abriste este archivo solo permite leerlo, así que el cambio no se puede guardar. Autoriza la carpeta de tu bóveda (una sola vez) o ábrelo con “Abrir archivo…”.</string>
     <string name="read_only_open">Abrir archivo…</string>
+    <string name="menu_vaults">Carpetas autorizadas…</string>
+    <string name="vault_needed_title">Autoriza tu bóveda</string>
+    <string name="vault_needed_first">Para seguir enlaces entre notas y ver imágenes, Android pide permiso para la carpeta de tu bóveda de Obsidian. Solo hay que hacerlo una vez.</string>
+    <string name="vault_needed_other">Esta nota no está dentro de ninguna carpeta autorizada. Autoriza la carpeta raíz de su bóveda para seguir sus enlaces.</string>
+    <string name="vault_choose">Autorizar carpeta…</string>
+    <string name="vault_added">Carpeta autorizada: %1$s</string>
+    <string name="vault_failed">No se pudo autorizar esa carpeta.</string>
+    <string name="vault_not_containing">La nota abierta no está dentro de esa carpeta. Autoriza la carpeta raíz de su bóveda.</string>
+    <string name="vaults_title">Carpetas autorizadas</string>
+    <string name="vaults_empty">Aún no hay ninguna. Autoriza la carpeta de tu bóveda para seguir enlaces, ver imágenes y guardar tareas aunque la app que abrió el archivo no lo permita.</string>
+    <string name="vaults_add">Añadir carpeta…</string>
+    <string name="vault_remove_title">¿Quitar «%1$s»?</string>
+    <string name="vault_remove_message">La app dejará de tener acceso a esa carpeta. Tus archivos no se tocan.</string>
+    <string name="vault_remove">Quitar</string>
+    <string name="close">Cerrar</string>
+    <string name="link_missing">No se encontró «%1$s» en la bóveda.</string>
+    <string name="no_app_to_open">No hay ninguna app para abrir este archivo.</string>
 </resources>

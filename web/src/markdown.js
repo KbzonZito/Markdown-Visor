@@ -8,6 +8,7 @@ import { commentsPlugin } from './plugins/comments.js';
 import { mathPlugin } from './plugins/math.js';
 import { tagsPlugin } from './plugins/tags.js';
 import { tasksPlugin } from './plugins/tasks.js';
+import { wikilinksPlugin } from './plugins/wikilinks.js';
 
 /**
  * Id de un encabezado: el texto en minúsculas, con guiones en vez de espacios y sin signos.
@@ -38,6 +39,7 @@ export function createMarkdown() {
     .use(mark)
     .use(commentsPlugin)
     .use(mathPlugin)
+    .use(wikilinksPlugin)
     .use(calloutsPlugin)
     .use(tagsPlugin)
     .use(tasksPlugin)

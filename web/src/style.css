@@ -305,6 +305,44 @@ body {
   white-space: nowrap;
 }
 
+/* Enlaces internos y embeds */
+
+.markdown a.internal-link {
+  text-decoration: none;
+}
+
+.markdown a.internal-link.is-unresolved {
+  opacity: 0.6;
+  text-decoration: underline dotted;
+}
+
+.markdown a.internal-embed {
+  display: inline-block;
+  padding: 0.15em 0.7em;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background: var(--background-secondary);
+}
+
+.markdown a.internal-embed::before {
+  content: '↳ ';
+  color: var(--text-muted);
+}
+
+.markdown img.image-embed:not([src]) {
+  display: inline-block;
+  min-width: 6em;
+  padding: 0.6em 0.8em;
+  border: 1px dashed var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  color: var(--text-muted);
+  font-size: 0.85em;
+}
+
+.markdown img.image-embed.is-unresolved {
+  border-color: rgb(233, 49, 71);
+}
+
 /* Tareas */
 
 .markdown ul.contains-task-list,

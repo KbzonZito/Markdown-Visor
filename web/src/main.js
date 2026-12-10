@@ -1,4 +1,6 @@
 // Pegamento con Android: recibe el contenido de Kotlin y avisa cuándo está listo y cuándo terminó.
+import { applyResolved, linkRequests } from './links.js';
+import { headingSlug } from './markdown.js';
 import { renderPayload } from './render.js';
 import { createSanitizer, createSvgSanitizer } from './sanitize.js';
 
@@ -16,10 +18,32 @@ function render(payload) {
   const scroll = window.scrollY;
   content.innerHTML = renderPayload(payload, { sanitize });
   lines = payload.kind === 'document' && payload.editable ? splitLines(payload.text ?? '') : null;
-  window.scrollTo(0, payload.keepScroll ? scroll : 0);
+  scrollAfterRender(payload, scroll);
+  requestLinks();
   // Avisar después de pintar, para medir el tiempo real hasta ver el documento.
   requestAnimationFrame(() => bridge?.onRendered());
   enhance();
+}
+
+/** Posición tras mostrar: la guardada (Atrás), la misma (recarga), un encabezado o arriba. */
+function scrollAfterRender(payload, previous) {
+  if (typeof payload.scrollTo === 'number') window.scrollTo(0, payload.scrollTo);
+  else if (payload.keepScroll) window.scrollTo(0, previous);
+  else if (payload.anchor && scrollToHeading(payload.anchor)) return;
+  else window.scrollTo(0, 0);
+}
+
+function scrollToHeading(heading) {
+  const element = document.getElementById(headingSlug(heading));
+  element?.scrollIntoView({ block: 'start' });
+  return !!element;
+}
+
+/** Pide a Android que resuelva los enlaces internos (solo si la nota viene de un archivo). */
+function requestLinks() {
+  if (!lines || !bridge?.resolveLinks) return;
+  const requests = linkRequests(content);
+  if (requests.length) bridge.resolveLinks(JSON.stringify(requests));
 }
 
 /** Lo que se carga después de mostrar el documento, solo si hace falta. */
@@ -39,6 +63,15 @@ content.addEventListener('click', (event) => {
   const action = event.target.closest('[data-action]')?.dataset.action;
   if (action === 'pick-file') {
     bridge?.pickFile();
+    return;
+  }
+  // Enlaces internos: [[Nota]], [x](otra.md), ![[Nota]].
+  const internal = event.target.closest('a[data-link]');
+  if (internal) {
+    event.preventDefault();
+    const { link: kind, target } = internal.dataset;
+    if (kind === 'wiki' && target.startsWith('#')) scrollToHeading(target.slice(1));
+    else bridge?.openLink(kind, target, Math.round(window.scrollY));
     return;
   }
   // Enlaces dentro del documento (notas al pie, índice): se desplaza aquí mismo.
@@ -98,5 +131,9 @@ function taskFailed(line) {
   }
 }
 
-window.visor = { render, taskSaved, taskFailed };
+function linksResolved(response) {
+  applyResolved(content, response);
+}
+
+window.visor = { render, taskSaved, taskFailed, linksResolved, refreshLinks: requestLinks };
 bridge?.onReady();
