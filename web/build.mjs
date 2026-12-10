@@ -23,4 +23,11 @@ await build({
 });
 
 await cp(here('src/index.html'), `${outdir}index.html`);
+// KaTeX: su CSS y solo las fuentes woff2 (las que usa la WebView).
+await mkdir(`${outdir}katex`, { recursive: true });
+await cp(here('node_modules/katex/dist/katex.min.css'), `${outdir}katex/katex.min.css`);
+await cp(here('node_modules/katex/dist/fonts'), `${outdir}katex/fonts`, {
+  recursive: true,
+  filter: (path) => !/\.(woff|ttf)$/.test(path),
+});
 await cp(here('src/style.css'), `${outdir}style.css`);

@@ -1,6 +1,6 @@
 // Pegamento con Android: recibe el contenido de Kotlin y avisa cuándo está listo y cuándo terminó.
 import { renderPayload } from './render.js';
-import { createSanitizer } from './sanitize.js';
+import { createSanitizer, createSvgSanitizer } from './sanitize.js';
 
 const bridge = window.VisorAndroid;
 const content = document.getElementById('content');
@@ -18,7 +18,13 @@ function render(payload) {
 
 /** Lo que se carga después de mostrar el documento, solo si hace falta. */
 function enhance() {
-  if (content.querySelector('pre > code[class*="language-"]')) {
+  if (content.querySelector('pre > code.language-mermaid')) {
+    import('./diagrams.js').then(({ renderDiagrams }) => renderDiagrams(content, createSvgSanitizer(window)));
+  }
+  if (content.querySelector('.math')) {
+    import('./math.js').then(({ renderMath }) => renderMath(content));
+  }
+  if (content.querySelector('pre > code[class*="language-"]:not(.language-mermaid)')) {
     import('./highlight.js').then(({ highlightAll }) => highlightAll(content));
   }
 }

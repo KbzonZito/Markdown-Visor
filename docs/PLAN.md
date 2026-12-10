@@ -157,7 +157,7 @@ Cada fase termina con algo instalable y probado.
 - Tests de vitest por plugin, con casos límite: tag en encabezado, `#` dentro de código, callouts anidados.
 - ✅ **Listo cuando:** una nota de prueba con toda la sintaxis se ve igual en lo esencial que en Obsidian.
 
-### Fase 3 — Mermaid (Pele) y LaTeX
+### Fase 3 — Mermaid (Pele) y LaTeX ✔︎ (hecha)
 - Carga diferida de Pele (`pele/lazy`, un módulo por tipo de diagrama) y de KaTeX.
 - Variables `--pele-*` enlazadas al tema claro/oscuro, zoom en diagramas anchos y errores mostrados dentro del documento.
 - Fórmulas dentro de los diagramas: el `MathResolver` de Pele se conecta a KaTeX.

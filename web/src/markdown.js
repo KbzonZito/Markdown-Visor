@@ -5,6 +5,7 @@ import footnote from 'markdown-it-footnote';
 import mark from 'markdown-it-mark';
 import { calloutsPlugin } from './plugins/callouts.js';
 import { commentsPlugin } from './plugins/comments.js';
+import { mathPlugin } from './plugins/math.js';
 import { tagsPlugin } from './plugins/tags.js';
 import { tasksPlugin } from './plugins/tasks.js';
 
@@ -36,6 +37,7 @@ export function createMarkdown() {
   md.use(footnote)
     .use(mark)
     .use(commentsPlugin)
+    .use(mathPlugin)
     .use(calloutsPlugin)
     .use(tagsPlugin)
     .use(tasksPlugin)

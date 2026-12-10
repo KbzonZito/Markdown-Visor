@@ -18,6 +18,11 @@ lo nuevo sube el número menor y los arreglos suben el de parche.
   - Listas de tareas con casillas, incluidos estados como `[/]` y `[-]` (aún no se guardan al tocarlas).
   - `%%comentarios%%` ocultos.
   - Colores en los bloques de código de unos 30 lenguajes.
+- Diagramas Mermaid dibujados con Pele (el motor de Obsidian), con los colores del tema y zoom
+  en los diagramas anchos. Si un diagrama tiene un error, se muestra el mensaje y su código.
+- Fórmulas LaTeX con KaTeX: `$en línea$` y `$$en bloque$$` (también dentro de diagramas).
+  Los precios como "$5 y $10" no se confunden con fórmulas.
+- Pele, KaTeX y el resaltado de código solo se cargan si la nota los necesita.
 - "Ver como texto" / "Ver como Markdown" en el menú.
 - Los enlaces externos se abren en el navegador.
 - Detecta la codificación (UTF-8, UTF-16 y Windows-1252 para `.txt` antiguos).

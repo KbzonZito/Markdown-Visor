@@ -609,6 +609,68 @@ details.callout:not([open]) .callout-fold {
   font-weight: 700;
 }
 
+/* --- Diagramas (Pele) y fórmulas (KaTeX) ------------------------------------------------- */
+
+.mermaid-diagram {
+  --pele-bg: var(--background-primary);
+  --pele-fg: var(--text-normal);
+  --pele-muted: var(--text-muted);
+  --pele-line: var(--text-muted);
+  --pele-surface: var(--background-secondary);
+  --pele-surface-alt: var(--background-modifier-border);
+  --pele-border: var(--text-faint);
+  --pele-accent: var(--interactive-accent);
+  --pele-font: var(--font-text);
+  --pele-font-mono: var(--font-monospace);
+  --pele-radius: var(--radius-s);
+  margin: 0 0 1em;
+  overflow-x: auto;
+  text-align: center;
+}
+
+.mermaid-diagram svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.mermaid-error {
+  margin: 0 0 1em;
+}
+
+.mermaid-error-message {
+  color: rgb(233, 49, 71);
+  font-size: 0.9em;
+  margin-bottom: 0.3em;
+}
+
+/* Mientras KaTeX carga se ve el código de la fórmula, atenuado. */
+.math:not(:has(.katex)) {
+  color: var(--text-muted);
+  font-family: var(--font-monospace);
+  font-size: 0.9em;
+}
+
+.math-block {
+  display: block;
+  margin: 0 0 1em;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+}
+
+.katex {
+  font-size: 1.1em;
+}
+
+.katex-display {
+  margin: 0.5em 0;
+}
+
+.katex .katex-error,
+.math .katex-error {
+  color: rgb(233, 49, 71) !important;
+}
+
 /* --- Pantallas de bienvenida y error ------------------------------------------------------ */
 
 .welcome,

@@ -9,3 +9,13 @@ export function createSanitizer(win) {
       FORBID_TAGS: ['style', 'form'],
     });
 }
+
+/** Para el SVG de los diagramas: solo SVG, sin scripts ni eventos. Devuelve un fragmento DOM. */
+export function createSvgSanitizer(win) {
+  const purify = createDOMPurify(win);
+  return (svg) =>
+    purify.sanitize(svg, {
+      USE_PROFILES: { svg: true, svgFilters: true, html: true },
+      RETURN_DOM_FRAGMENT: true,
+    });
+}

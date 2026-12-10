@@ -13,6 +13,13 @@ describe('%%comentarios%%', () => {
     expect(html).toContain('<p>después</p>');
   });
 
+  it('lo de dentro de un bloque no se interpreta', () => {
+    const html = md('%%\n| a | b |\n|---|---|\ntítulo\n===\n%%\nfuera');
+    expect(html).not.toContain('<table');
+    expect(html).not.toContain('<h1');
+    expect(html).toContain('fuera');
+  });
+
   it('en una sola línea propia', () => {
     expect(md('%% nota para mí %%\n\ntexto')).not.toContain('nota para mí');
   });

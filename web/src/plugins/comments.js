@@ -12,8 +12,9 @@ export function commentsPlugin(md) {
   });
 
   // En bloque: una línea que empieza con "%%" y llega hasta la línea que cierra con "%%",
-  // aunque haya líneas en blanco en medio.
-  md.block.ruler.before('paragraph', 'obsidian_comment_block', (state, startLine, endLine, silent) => {
+  // aunque haya líneas en blanco en medio. Va antes que las demás reglas de bloque para que lo
+  // de dentro (tablas, "===", listas…) no se interprete.
+  md.block.ruler.before('table', 'obsidian_comment_block', (state, startLine, endLine, silent) => {
     const start = state.bMarks[startLine] + state.tShift[startLine];
     const firstLine = state.src.slice(start, state.eMarks[startLine]);
     if (!firstLine.startsWith('%%')) return false;
@@ -33,5 +34,5 @@ export function commentsPlugin(md) {
     // No genera nada: el comentario simplemente desaparece.
     if (!silent) state.line = line + 1;
     return true;
-  });
+  }, { alt: ['paragraph', 'reference', 'blockquote', 'list'] });
 }
