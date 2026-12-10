@@ -19,7 +19,7 @@ Visor minimalista para Android que abre `.md` y `.txt` al instante desde **"Abri
 
 | Criterio | WebView + markdown-it | Markwon nativo |
 |---|---|---|
-| Mermaid | Sí (mermaid.js) | No existe; habría que usar una WebView igualmente |
+| Mermaid | Sí, con **Pele** (el renderizador de Mermaid de Obsidian) | No existe; habría que usar una WebView igualmente |
 | LaTeX | KaTeX completo | Extensión limitada (JLatexMath, lenta y con menos cobertura) |
 | Callouts, wikilinks, tags | Plugins propios sencillos en JS | Plugins propios más costosos (spans, parsers) |
 | Aspecto Obsidian | CSS directo (se pueden imitar sus variables) | Hay que recrear estilos con spans |
@@ -27,7 +27,7 @@ Visor minimalista para Android que abre `.md` y `.txt` al instante desde **"Abri
 
 **Elegimos WebView + markdown-it.** Mermaid y KaTeX obligan a tener una WebView, así que hacerlo todo en ella da un solo motor de render, un solo CSS y la mayor fidelidad. El coste de arranque se compensa con:
 1. Crear la WebView y leer el archivo **en paralelo** (el archivo se lee en un hilo de fondo mientras la WebView carga el HTML base).
-2. Que el HTML y el JS sean locales y pequeños. Mermaid (~3 MB) y KaTeX se cargan **solo si el documento los usa** (carga diferida con `import()`).
+2. Que el HTML y el JS sean locales y pequeños. Los diagramas y KaTeX se cargan **solo si el documento los usa** (carga diferida con `import()`). Para los diagramas usamos **Pele** en lugar de mermaid.js: pesa ~730 KB (~270 KB comprimido) frente a ~3 MB, y con `pele/lazy` cada tipo de diagrama se carga por separado.
 3. Que el texto plano no pase por markdown-it: va directo a un `<pre>`.
 4. Más adelante, un Baseline Profile para acelerar el arranque en frío del código Kotlin.
 
@@ -59,7 +59,7 @@ Intent (VIEW/SEND) ──► ViewerActivity
                          ambos listos ─┴─► evaluateJavascript("render({text, mode, name, baseDir})")
                                                      │
                          JS ─► markdown-it ─► HTML ─► DOMPurify ─► DOM
-                            └─ si hay ```mermaid → import('mermaid') ; si hay $…$ → import('katex')
+                            └─ si hay ```mermaid → import('pele/lazy') ; si hay $…$ → import('katex')
 ```
 
 ### Puente JS ↔ Kotlin (mínimo)
@@ -108,7 +108,7 @@ Intent (VIEW/SEND) ──► ViewerActivity
 | `%%comentarios%%` | Plugin propio que los oculta |
 | Anclas de encabezados | `markdown-it-anchor`, para que funcionen `[[#Encabezado]]` y el índice |
 | Código | `highlight.js` (núcleo y unos 30 lenguajes comunes), con tema claro y oscuro |
-| Mermaid | Bloques ```` ```mermaid ```` renderizados con `mermaid.js`, que solo se carga si hay alguno. El tema sigue al de la app. Si hay un error, se muestra el error y el código fuente. |
+| Mermaid | Bloques ```` ```mermaid ```` renderizados con **[Pele](https://github.com/obsidianmd/pele)** (MIT, del equipo de Obsidian, el mismo motor que usa Obsidian). Soporta todos los tipos de diagrama de Mermaid 12.1, es síncrono y no tiene dependencias. Con `pele/lazy` solo se descarga el módulo del tipo de diagrama usado. Los colores salen de variables CSS (`--pele-*`) enlazadas a las del tema, así que el cambio claro/oscuro no obliga a volver a renderizar. Incluye zoom y desplazamiento para diagramas anchos. El SVG pasa por DOMPurify (opción `sanitize`). Si hay un error, se muestra el error y el código fuente. |
 | LaTeX | `$…$` y `$$…$$` con KaTeX y `markdown-it-texmath` o un plugin equivalente. KaTeX y sus fuentes solo se cargan si el documento contiene `$`. |
 
 ### 4.4 Checkboxes que guardan el cambio
@@ -141,7 +141,8 @@ Cada fase termina con algo instalable y probado.
 ### Fase 0 — Esqueleto y CI
 - Proyecto Gradle (Kotlin, AGP actual, `minSdk 26`, `targetSdk 35`) con los módulos `app`, `core` y `web`.
 - `ViewerActivity` con los intent filters, que lee el archivo y lo muestra **como texto plano** en la WebView.
-- GitHub Actions que pasa los tests de `web/` (vitest) y de `core/` (JUnit) y compila el **APK debug como artefacto descargable**.
+- GitHub Actions que pasa los tests de `web/` (vitest) y de `core/` (JUnit) y compila el **APK release firmado con la llave de siempre** (ver sección 8). Cada push a `main` deja el APK como artefacto, y cada etiqueta `v*` publica una Release.
+- `scripts/setup-signing.sh` para subir la llave a los secretos de este repositorio, y `scripts/build-apk.sh` para compilar en local con la misma firma.
 - ✅ **Listo cuando:** desde un gestor de archivos, "Abrir con → Markdown Visor" abre un `.md` o un `.txt` y muestra su contenido.
 
 ### Fase 1 — Render Markdown básico y rápido
@@ -156,8 +157,10 @@ Cada fase termina con algo instalable y probado.
 - Tests de vitest por plugin, con casos límite: tag en encabezado, `#` dentro de código, callouts anidados.
 - ✅ **Listo cuando:** una nota de prueba con toda la sintaxis se ve igual en lo esencial que en Obsidian.
 
-### Fase 3 — Mermaid y LaTeX
-- Carga diferida de Mermaid y KaTeX, temas sincronizados con el claro/oscuro y errores mostrados dentro del documento.
+### Fase 3 — Mermaid (Pele) y LaTeX
+- Carga diferida de Pele (`pele/lazy`, un módulo por tipo de diagrama) y de KaTeX.
+- Variables `--pele-*` enlazadas al tema claro/oscuro, zoom en diagramas anchos y errores mostrados dentro del documento.
+- Fórmulas dentro de los diagramas: el `MathResolver` de Pele se conecta a KaTeX.
 - ✅ **Listo cuando:** un documento sin diagramas ni fórmulas no carga esas librerías, y uno con ellas las muestra bien.
 
 ### Fase 4 — Checkboxes que guardan
@@ -172,8 +175,8 @@ Cada fase termina con algo instalable y probado.
 ### Fase 6 — Pulido y publicación
 - Ajustes: tema, tamaño de letra, imágenes remotas y fuente monoespaciada para `.txt`.
 - Buscar en la página (`findAllAsync`), lista de archivos recientes, embeds de notas `![[Nota]]` y archivos grandes.
-- Accesibilidad (TalkBack, contraste), R8/minify, Baseline Profile, firma de la versión release e icono.
-- ✅ **Listo cuando:** el APK release está firmado, pesa menos de 8 MB y cumple el objetivo de arranque.
+- Accesibilidad (TalkBack, contraste), R8/minify, Baseline Profile e icono definitivo.
+- ✅ **Listo cuando:** la v1.0.0 está publicada en Releases, pesa menos de 8 MB y cumple el objetivo de arranque.
 
 ## 6. Estrategia de pruebas
 - **web/**: vitest con fixtures `.md` → HTML; es lo que más cambia y se ejecuta sin Android.
@@ -182,12 +185,25 @@ Cada fase termina con algo instalable y probado.
 
 ## 7. Entorno de compilación
 - Este contenedor tiene Java 21, Gradle y Node, y llega a Maven Central y a Google Maven, pero **no a `dl.google.com`**, de donde se descarga el SDK de Android. Aquí se pueden ejecutar los tests de `web/` y `core/`, pero no compilar el APK.
-- Para obtener el APK hay dos opciones: **GitHub Actions** (recomendada: cada push genera el APK descargable) o permitir `dl.google.com` en la red de este entorno para compilar aquí también.
+- El APK se compila y se firma en **GitHub Actions** (con los secretos de la llave) o en el Mac con `scripts/build-apk.sh`. Si hiciera falta compilar también aquí, habría que permitir `dl.google.com` en la red de este entorno.
 
-## 8. Decisiones abiertas (con valor por defecto)
+## 8. Firma, versiones y releases (igual que el resto de las apps)
+
+Para que cada versión se instale **encima** de la anterior al descargarla de GitHub, sin desinstalar ni perder ajustes ni carpetas autorizadas, Android exige tres cosas:
+
+1. **El mismo `applicationId`**: `com.kbzonzito.markdownvisor`, que no cambia nunca aunque cambie el nombre visible.
+2. **La misma firma**: la llave de siempre (`release.p12` en `~/.config/…` del Mac). Se usa el mismo esquema que Printer Hub y Bookloft:
+   - Secretos del repositorio `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD` y `KEY_ALIAS`, que se suben una vez con `scripts/setup-signing.sh` (que usa `gh secret set`). El script **reutiliza la llave existente** y solo crea una nueva si no la encuentra.
+   - En CI se restaura en `$RUNNER_TEMP/release.p12` y Gradle la lee de `KEYSTORE_PATH`. Si faltan los secretos, se compila igual con la llave debug y aparece un aviso: *"este APK no actualiza la app instalada"*.
+   - `scripts/build-apk.sh` compila en el Mac con la misma llave y lo instala con `adb` si hay un teléfono conectado.
+3. **Un `versionCode` mayor**: la versión vive en un solo lugar (`version.properties`, `MAJOR.MINOR.PATCH`) y `versionCode = mayor·10000 + menor·100 + parche`. Las compilaciones que no son release se marcan con `VERSION_SUFFIX` (`-dev.<run>` en CI, `-test.<commit>` en local).
+
+**Releases:** la etiqueta `vX.Y.Z` tiene que coincidir con `version.properties` (CI lo comprueba). CI publica la Release con `markdown-visor-X.Y.Z.apk` y la parte correspondiente del `CHANGELOG.md`.
+
+## 9. Decisiones abiertas (con valor por defecto)
 | Tema | Por defecto | Alternativa |
 |---|---|---|
-| Nombre de la app / paquete | "Markdown Visor" / `com.kbzonzito.markdownvisor` | Otro nombre |
+| Nombre de la app / paquete | "Markdown Visor" / `com.kbzonzito.markdownvisor` (mismo estilo que `com.kbzonzito.printerhub`) | Otro nombre |
 | `minSdk` | 26 (Android 8.0, ~97 % de dispositivos) | 24 |
 | Distribución | APK propio (y Play Store más adelante) | Solo Play Store → descartar `MANAGE_EXTERNAL_STORAGE` |
 | Imágenes remotas | Permitidas | Bloqueadas por defecto |
