@@ -77,7 +77,7 @@ jobs:
             "$GITHUB_WORKSPACE/markdown-visor-${{ steps.version.outputs.version }}$SUFFIX.apk"
 
       # Los push que no son release solo dejan el APK como artefacto del workflow.
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: markdown-visor-apk
           path: markdown-visor-*.apk
