@@ -47,7 +47,13 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         if: env.KEYSTORE_BASE64 == ''
-        run: echo "::warning::Sin secretos de firma; este APK usa una llave debug y no actualiza la app instalada. Corre scripts/setup-signing.sh."
+        run: |
+          # Una release firmada con la llave debug no se podría actualizar nunca: mejor no publicarla.
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "::error::Faltan los secretos de firma; una release no se publica con la llave debug."
+            exit 1
+          fi
+          echo "::warning::Sin secretos de firma; este APK usa una llave debug y no actualiza la app instalada. Corre scripts/setup-signing.sh."
 
       # La etiqueta tiene que coincidir con version.properties (scripts/release.sh hace ambas).
       - name: Check version
