@@ -100,5 +100,11 @@ jobs:
             /^## / { p = index($0, "[" v "]") > 0; next }
             p
           ' CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" "markdown-visor-$VERSION.apk" \
-            --title "Markdown Visor $VERSION" --notes-file notes.md --latest
+          # Si la release ya existe (creada desde la web de GitHub), se le añade el APK y las notas.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "markdown-visor-$VERSION.apk" --clobber
+            gh release edit "$GITHUB_REF_NAME" --title "Markdown Visor $VERSION" --notes-file notes.md --latest
+          else
+            gh release create "$GITHUB_REF_NAME" "markdown-visor-$VERSION.apk" \
+              --title "Markdown Visor $VERSION" --notes-file notes.md --latest
+          fi
