@@ -5,6 +5,8 @@ lo nuevo sube el número menor y los arreglos suben el de parche.
 
 ## [Sin publicar]
 
+## [1.0.0] - 2026-12-13
+
 ### Añadido
 - Abre archivos `.md` y `.txt` desde "Abrir con" y desde "Compartir" (archivo o texto), y desde
   "Abrir archivo…" dentro de la app.
