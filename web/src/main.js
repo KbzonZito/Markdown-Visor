@@ -1,4 +1,5 @@
 // Pegamento con Android: recibe el contenido de Kotlin y avisa cuándo está listo y cuándo terminó.
+import { setLanguage } from './i18n.js';
 import { renderEmbed } from './embeds.js';
 import { applyResolved, linkRequests } from './links.js';
 import { headingSlug } from './markdown.js';
@@ -15,6 +16,8 @@ let lines = null;
 
 function render(payload) {
   document.documentElement.dataset.theme = payload.theme === 'dark' ? 'dark' : 'light';
+  setLanguage(payload.lang);
+  document.documentElement.lang = payload.lang || 'en';
   document.documentElement.dataset.mode = payload.mode ?? '';
   document.documentElement.classList.toggle('proportional-text', payload.monospace === false);
   const scroll = window.scrollY;

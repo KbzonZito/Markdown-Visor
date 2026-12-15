@@ -371,6 +371,8 @@ class ViewerActivity : Activity() {
     private fun deliver(payload: JSONObject) {
         payload.put("theme", if (isNightMode()) "dark" else "light")
         payload.put("monospace", settings.monospace)
+        // El renderizador traduce sus propios textos (bienvenida, propiedades…) a este idioma.
+        payload.put("lang", resources.configuration.locales[0].toLanguageTag())
         currentDocument = payload.takeIf { it.optString("kind") == "document" }
         if (::titleView.isInitialized) showTitle(payload) else mainHandler.post { showTitle(payload) }
         if (pageReady) send(payload) else pendingPayload = payload
@@ -413,7 +415,7 @@ class ViewerActivity : Activity() {
             }
             val uri = current.writableUri
             val outcome = try {
-                val original = readBytes(uri) ?: throw IllegalStateException("archivo demasiado grande")
+                val original = readBytes(uri) ?: throw IllegalStateException(getString(R.string.error_too_large, MAX_BYTES / (1024 * 1024)))
                 when (val result = TaskToggle.toggle(original, line, expectedLine, checked)) {
                     ToggleResult.LineChanged -> SaveOutcome.Outdated
                     ToggleResult.NotATask -> SaveOutcome.Failed(getString(R.string.save_not_a_task))

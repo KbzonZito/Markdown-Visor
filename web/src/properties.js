@@ -1,4 +1,5 @@
 // Frontmatter YAML → tabla de propiedades, como el panel "Propiedades" de Obsidian.
+import { t } from './i18n.js';
 import { load } from 'js-yaml';
 import { escapeHtml } from './escape.js';
 
@@ -13,7 +14,7 @@ export function renderProperties(yaml) {
   try {
     data = load(yaml);
   } catch {
-    return rawBlock(yaml, 'YAML no válido');
+    return rawBlock(yaml, t('invalidYaml'));
   }
   if (data === null || data === undefined) return '';
   if (typeof data !== 'object' || Array.isArray(data)) return rawBlock(yaml);
@@ -28,13 +29,13 @@ export function renderProperties(yaml) {
     .join('');
   if (!rows) return '';
   return (
-    '<details class="metadata-container" open><summary class="metadata-properties-heading">Propiedades</summary>' +
+    `<details class="metadata-container" open><summary class="metadata-properties-heading">${t('properties')}</summary>` +
     `<div class="metadata-properties">${rows}</div></details>\n`
   );
 }
 
 function renderValue(key, value) {
-  if (value === null || value === undefined || value === '') return '<span class="metadata-empty">Vacío</span>';
+  if (value === null || value === undefined || value === '') return `<span class="metadata-empty">${t('empty')}</span>`;
   if (TAG_KEYS.has(key)) {
     return pills(toList(value).map((tag) => String(tag).replace(/^#/, '')), (tag) => `<a class="tag" data-tag="${escapeHtml(tag)}">#${escapeHtml(tag)}</a>`);
   }

@@ -1,4 +1,5 @@
 // Funciones puras: payload → HTML. No tocan el DOM, así se prueban con vitest.
+import { t } from './i18n.js';
 import { escapeHtml } from './escape.js';
 import { splitFrontmatter } from './frontmatter.js';
 import { renderMarkdown } from './markdown.js';
@@ -34,7 +35,7 @@ function renderRecents(recents) {
         '</button></li>',
     )
     .join('');
-  return `<h2 class="recents-title">Recientes</h2><ul class="recents">${items}</ul>`;
+  return `<h2 class="recents-title">${t('recents')}</h2><ul class="recents">${items}</ul>`;
 }
 
 /**
@@ -56,9 +57,8 @@ export function renderPayload(payload, { sanitize } = {}) {
     case 'welcome':
       return `<section class="welcome">
   <h1>Markdown Visor</h1>
-  <p>Abre un archivo <code>.md</code> o <code>.txt</code> desde tu gestor de archivos con
-  <strong>Abrir con → Markdown Visor</strong>, o compártelo con la app.</p>
-  <button type="button" data-action="pick-file">Abrir archivo…</button>
+  <p>${t('welcome')}</p>
+  <button type="button" data-action="pick-file">${t('openFile')}</button>
   ${renderRecents(payload.recents)}
 </section>`;
     case 'error':

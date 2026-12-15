@@ -5,6 +5,11 @@ lo nuevo sube el número menor y los arreglos suben el de parche.
 
 ## [Sin publicar]
 
+### Añadido
+- La app está en inglés y en español: sigue el idioma del teléfono (español en cualquier
+  variante, inglés en el resto). Desde Android 13 se puede elegir solo para esta app en
+  Ajustes del sistema → Apps → Markdown Visor → Idioma.
+
 ## [1.0.0] - 2026-12-13
 
 ### Añadido

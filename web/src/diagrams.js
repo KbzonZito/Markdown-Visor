@@ -1,5 +1,6 @@
 // Diagramas Mermaid con Pele, el motor de Obsidian. Se carga solo si la nota tiene bloques
 // ```mermaid, y Pele a su vez descarga solo el código de cada tipo de diagrama usado.
+import { t } from './i18n.js';
 import { mountAsync } from 'pele/lazy';
 import { escapeHtml } from './escape.js';
 
@@ -41,6 +42,6 @@ export async function renderDiagrams(root, sanitizeSvg) {
 function showError(container, source, error) {
   container.className = 'mermaid-error';
   container.innerHTML =
-    `<div class="mermaid-error-message">No se pudo dibujar el diagrama: ${escapeHtml(error?.message ?? String(error))}</div>` +
+    `<div class="mermaid-error-message">${t('diagramError')} ${escapeHtml(error?.message ?? String(error))}</div>` +
     `<pre><code>${escapeHtml(source)}</code></pre>`;
 }
