@@ -5,6 +5,8 @@ lo nuevo sube el número menor y los arreglos suben el de parche.
 
 ## [Sin publicar]
 
+## [1.1.0] - 2026-12-15
+
 ### Añadido
 - La app está en inglés y en español: sigue el idioma del teléfono (español en cualquier
   variante, inglés en el resto). Desde Android 13 se puede elegir solo para esta app en
